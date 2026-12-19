@@ -33,7 +33,7 @@ const STATUS_LABEL = { idea: 'Wishlist', planned: 'Planned', done: 'Done' };
 // ---------- state ----------
 const S = {
   config: { names: [], title: 'Our Little Space' }, me: null, icsPath: '',
-  ideas: [], events: [], memories: [],
+  ideas: [], events: [], memories: [], albums: [], album: null,
   tab: 'ideas', status: 'all', cat: 'all',
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected: null,
 };
@@ -103,8 +103,8 @@ async function start() {
 }
 
 async function refresh() {
-  const [ideas, events, memories] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories')]);
-  S.ideas = ideas; S.events = events; S.memories = memories;
+  const [ideas, events, memories, albums] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories'), api('/api/albums')]);
+  S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums;
   render();
 }
 
@@ -171,7 +171,7 @@ function ideaCard(i) {
     ? el('button', { class: 'btn ghost sm', onclick: () => eventModal({ title: i.title, idea_id: i.id }) }, '📅 Plan it')
     : i.status === 'planned'
       ? el('button', { class: 'btn ghost sm', onclick: () => doneModal(i) }, '✓ We did it')
-      : el('button', { class: 'btn ghost sm', onclick: () => memoryModal({ idea_id: i.id }) }, '📸 Add photos');
+      : el('button', { class: 'btn ghost sm', onclick: () => memoryModal({ idea_id: i.id, title: i.title }) }, '📸 Add photos');
   return el('article', { class: 'idea', 'data-id': i.id },
     photo,
     el('div', { class: 'idea-body' },
@@ -279,7 +279,7 @@ function doneModal(i) {
     el('div', { class: 'modal-actions' },
       el('button', { class: 'btn ghost', onclick: async () => { await patchIdea(i.id, { status: 'done' }); closeModal(); toast('Marked as done'); } }, 'Just mark done'),
       el('div', { class: 'right' },
-        el('button', { class: 'btn primary', onclick: () => memoryModal({ idea_id: i.id, caption: i.title }) }, '📸 Add photos')))));
+        el('button', { class: 'btn primary', onclick: () => memoryModal({ idea_id: i.id, title: i.title }) }, '📸 Add photos')))));
 }
 
 // ---------- calendar ----------
@@ -341,7 +341,7 @@ function agendaItem(e, past) {
       e.notes ? el('div', { class: 'ag-sub' }, e.notes) : null,
       el('div', { class: 'ag-btns' },
         el('button', { class: 'btn sm', onclick: () => eventModal(e) }, 'Edit'),
-        past || idea?.status === 'planned' ? el('button', { class: 'btn sm', onclick: () => memoryModal({ idea_id: e.idea_id, date: e.date, caption: e.title }) }, '📸 Photos') : null)));
+        past || idea?.status === 'planned' ? el('button', { class: 'btn sm', onclick: () => memoryModal({ idea_id: e.idea_id, date: e.date, title: e.title }) }, '📸 Photos') : null)));
 }
 
 function eventModal(e = {}) {
@@ -383,79 +383,182 @@ function eventModal(e = {}) {
   openModal(form);
 }
 
-// ---------- memories ----------
+// ---------- memories (albums) ----------
 $('#addMemBtn').onclick = () => memoryModal();
+$('#memBack').onclick = () => openAlbum(null);
 
-function renderMemories() {
-  $('#memCount').textContent = S.memories.length ? `${S.memories.length} photo${S.memories.length > 1 ? 's' : ''} of us` : 'Our story, one photo at a time';
-  const grid = $('#memGrid'); grid.replaceChildren();
-  if (!S.memories.length) {
-    grid.append(el('div', { class: 'empty-state', style: 'column-span:all' }, el('div', { class: 'big' }, '📸'), 'No memories yet. Add your favourite photo of you two!'));
-    return;
-  }
-  S.memories.forEach((m, idx) => grid.append(el('figure', { class: 'mem', onclick: () => openLightbox(idx) },
-    el('img', { src: `/uploads/${encodeURIComponent(m.photo)}`, alt: m.caption || '', loading: 'lazy' }),
-    el('button', { class: 'del', title: 'Delete', onclick: async ev => {
-      ev.stopPropagation();
-      if (!confirm('Delete this photo?')) return;
-      await api(`/api/memories/${m.id}`, { method: 'DELETE' });
-      S.memories = S.memories.filter(x => x.id !== m.id); renderMemories();
-    } }, '🗑'),
-    (m.caption || m.date) ? el('figcaption', { class: 'mem-cap' },
-      m.caption ? el('p', {}, m.caption) : null,
-      el('span', { class: 'when' }, [m.date ? nice(m.date) : '', m.added_by ? `by ${m.added_by}` : ''].filter(Boolean).join(' · '))) : null)));
+const photoUrl = m => `/uploads/${encodeURIComponent(m.photo)}`;
+const albumPhotos = id => S.memories.filter(m => m.album_id === id);
+function albumCover(a) {
+  const ps = albumPhotos(a.id);
+  return ps.find(m => m.id === a.cover) || ps[0] || null;
 }
 
+function openAlbum(id) {
+  S.album = id;
+  renderMemories();
+  window.scrollTo({ top: 0 });
+}
+
+function renderMemories() {
+  if (S.album && !S.albums.some(a => a.id === S.album)) S.album = null;
+  $('#memListHead').hidden = !!S.album;
+  $('#memAlbumHead').hidden = !S.album;
+  return S.album ? renderAlbum(S.albums.find(a => a.id === S.album)) : renderAlbumList();
+}
+
+function renderAlbumList() {
+  const n = S.memories.length, k = S.albums.length;
+  $('#memCount').textContent = k ? `${k} album${k > 1 ? 's' : ''} · ${n} photo${n !== 1 ? 's' : ''} of us` : 'Our story, one date at a time';
+  const grid = $('#memGrid'); grid.className = 'album-grid'; grid.replaceChildren();
+  if (!k) {
+    grid.append(el('div', { class: 'empty-state' }, el('div', { class: 'big' }, '📸'), 'No memories yet. Make an album for your first date!'));
+    return;
+  }
+  for (const a of S.albums) {
+    const ps = albumPhotos(a.id), cover = albumCover(a);
+    const thumbs = ps.filter(m => m !== cover).slice(0, 2);
+    grid.append(el('article', { class: 'album', onclick: () => openAlbum(a.id) },
+      el('div', { class: 'album-cover' + (thumbs.length ? ' has-thumbs' : '') },
+        cover ? el('img', { src: photoUrl(cover), alt: '', loading: 'lazy' }) : el('div', { class: 'album-empty' }, '📷'),
+        thumbs.length ? el('div', { class: 'album-thumbs' }, ...thumbs.map(m => el('img', { src: photoUrl(m), alt: '', loading: 'lazy' }))) : null,
+        el('span', { class: 'album-count' }, `${ps.length} 📷`)),
+      el('div', { class: 'album-body' },
+        el('h3', {}, a.title),
+        el('span', { class: 'when' }, [a.date ? nice(a.date) : '', a.added_by ? `by ${a.added_by}` : ''].filter(Boolean).join(' · ')))));
+  }
+}
+
+function renderAlbum(a) {
+  const ps = albumPhotos(a.id);
+  $('#albumTitle').textContent = a.title;
+  $('#albumMeta').textContent = [a.date ? nice(a.date) : '', `${ps.length} photo${ps.length !== 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+  $('#albumNotes').textContent = a.notes || '';
+  $('#albumNotes').hidden = !a.notes;
+  $('#albumAdd').onclick = () => memoryModal({ album_id: a.id });
+  $('#albumEdit').onclick = () => albumModal(a);
+  const grid = $('#memGrid'); grid.className = 'mem-grid'; grid.replaceChildren();
+  if (!ps.length) {
+    grid.append(el('div', { class: 'empty-state', style: 'column-span:all' }, el('div', { class: 'big' }, '📷'), 'No photos in this album yet.'));
+    return;
+  }
+  const coverId = albumCover(a)?.id;
+  ps.forEach((m, idx) => grid.append(el('figure', { class: 'mem', onclick: () => openLightbox(ps, idx) },
+    el('img', { src: photoUrl(m), alt: m.caption || '', loading: 'lazy' }),
+    el('div', { class: 'mem-tools' },
+      el('button', { class: 'tool' + (m.id === coverId ? ' on' : ''), title: 'Use as album cover', onclick: async ev => {
+        ev.stopPropagation();
+        const up = await api(`/api/albums/${a.id}`, { method: 'PATCH', body: { cover: m.id } });
+        S.albums = S.albums.map(x => (x.id === up.id ? up : x)); renderMemories(); toast('Cover updated');
+      } }, '★'),
+      el('button', { class: 'tool', title: 'Delete photo', onclick: async ev => {
+        ev.stopPropagation();
+        if (!confirm('Delete this photo?')) return;
+        await api(`/api/memories/${m.id}`, { method: 'DELETE' });
+        S.memories = S.memories.filter(x => x.id !== m.id); renderMemories();
+      } }, '🗑')),
+    m.caption ? el('figcaption', { class: 'mem-cap' }, el('p', {}, m.caption)) : null)));
+}
+
+function albumModal(a) {
+  const title = el('input', { type: 'text', value: a.title, maxlength: 200, required: true });
+  const date = el('input', { type: 'date', value: a.date || '' });
+  const notes = el('textarea', { placeholder: 'What made it special…' }, a.notes || '');
+  const err = el('p', { class: 'err', hidden: true });
+  openModal(el('form', { onsubmit: async e => {
+    e.preventDefault();
+    try {
+      const up = await api(`/api/albums/${a.id}`, { method: 'PATCH', body: { title: title.value, date: date.value, notes: notes.value } });
+      S.albums = S.albums.map(x => (x.id === up.id ? up : x));
+      closeModal(); await refresh(); toast('Saved');
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+  } },
+    el('h2', {}, 'Edit album'),
+    el('div', { class: 'field' }, el('label', {}, 'Name'), title),
+    el('div', { class: 'field' }, el('label', {}, 'Date'), date),
+    el('div', { class: 'field' }, el('label', {}, 'Notes'), notes),
+    err,
+    el('div', { class: 'modal-actions' },
+      el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+        const n = albumPhotos(a.id).length;
+        if (!confirm(`Delete "${a.title}" and its ${n} photo${n !== 1 ? 's' : ''}? This can't be undone.`)) return;
+        await api(`/api/albums/${a.id}`, { method: 'DELETE' });
+        closeModal(); S.album = null; await refresh(); toast('Album deleted');
+      } }, 'Delete album'),
+      el('div', { class: 'right' }, el('button', { type: 'button', class: 'btn ghost', 'data-close': true }, 'Cancel'),
+        el('button', { class: 'btn primary', type: 'submit' }, 'Save')))));
+}
+
+// p: { album_id } to add to an album, or { idea_id, title, date } to prefill a new one
 function memoryModal(p = {}) {
+  if (!p.album_id && p.idea_id) {
+    const existing = S.albums.find(a => a.idea_id === p.idea_id);
+    if (existing) p = { album_id: existing.id };
+  }
+  const fixed = p.album_id ? S.albums.find(a => a.id === p.album_id) : null;
   let files = [];
   const prev = el('div', { class: 'previews' });
+  const pickLabel = el('span', {}, '📷 Choose photos (up to 30)');
   const fileIn = el('input', { type: 'file', accept: 'image/*', multiple: true, onchange: async e => {
-    const picked = [...e.target.files].slice(0, 20);
+    const picked = [...e.target.files].slice(0, 30);
+    if (!picked.length) return;
     pickLabel.textContent = `Preparing ${picked.length} photo${picked.length > 1 ? 's' : ''}…`;
     files = await Promise.all(picked.map(f => compress(f)));
     prev.replaceChildren(...files.map(f => el('img', { src: URL.createObjectURL(f), alt: '' })));
     pickLabel.textContent = `📷 ${files.length} selected (tap to change)`;
   } });
-  const pickLabel = el('span', {}, '📷 Choose photos (up to 20)');
-  const caption = el('input', { type: 'text', value: p.caption || '', placeholder: 'A little caption', maxlength: 500 });
+
+  const albumSel = el('select', { class: 'select' },
+    el('option', { value: '' }, '＋ New album'),
+    ...S.albums.map(a => el('option', { value: a.id }, a.title + (a.date ? ` · ${nice(a.date)}` : ''))));
+  const title = el('input', { type: 'text', value: p.title || '', placeholder: 'e.g. Our first date 💕', maxlength: 200 });
   const date = el('input', { type: 'date', value: p.date || todayISO() });
   const ideaSel = el('select', { class: 'select' }, el('option', { value: '' }, '— none —'),
     ...S.ideas.map(i => el('option', { value: i.id, selected: i.id === p.idea_id }, i.title)));
+  ideaSel.onchange = () => { const i = S.ideas.find(x => x.id === +ideaSel.value); if (i && !title.value) title.value = i.title; };
+  const newFields = el('div', {},
+    el('div', { class: 'field' }, el('label', {}, 'Album name'), title),
+    el('div', { class: 'row2' },
+      el('div', { class: 'field' }, el('label', {}, 'When'), date),
+      el('div', { class: 'field' }, el('label', {}, 'Which date idea?'), ideaSel)));
+  albumSel.onchange = () => (newFields.hidden = !!albumSel.value);
+
   const err = el('p', { class: 'err', hidden: true });
-  const save = el('button', { class: 'btn primary', type: 'submit' }, 'Save memories');
+  const save = el('button', { class: 'btn primary', type: 'submit' }, 'Upload');
   const form = el('form', { onsubmit: async e => {
     e.preventDefault();
     if (!files.length) { err.textContent = 'Pick at least one photo'; err.hidden = false; return; }
+    const albumId = fixed ? fixed.id : albumSel.value;
+    if (!albumId && !title.value.trim()) { err.textContent = 'Give the album a name'; err.hidden = false; return; }
     save.disabled = true; save.textContent = 'Uploading…'; err.hidden = true;
     const fd = new FormData();
     files.forEach(f => fd.append('photos', f));
-    fd.append('caption', caption.value); fd.append('date', date.value);
-    if (ideaSel.value) fd.append('idea_id', ideaSel.value);
+    if (albumId) fd.append('album_id', albumId);
+    else { fd.append('title', title.value); fd.append('date', date.value); if (ideaSel.value) fd.append('idea_id', ideaSel.value); }
     try {
-      await api('/api/memories', { method: 'POST', form: fd });
-      closeModal(); await refresh(); setTab('memories'); toast('Memories saved 💕');
-    } catch (ex) { err.textContent = ex.message; err.hidden = false; save.disabled = false; save.textContent = 'Save memories'; }
+      const r = await api('/api/memories', { method: 'POST', form: fd });
+      closeModal(); await refresh(); setTab('memories'); openAlbum(r.album_id); toast('Photos added 💕');
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; save.disabled = false; save.textContent = 'Upload'; }
   } },
-    el('h2', {}, 'Add memories'),
+    el('h2', {}, fixed ? `Add to "${fixed.title}"` : 'Add memories'),
     el('div', { class: 'field' }, el('label', { class: 'drop' }, fileIn, pickLabel), prev),
-    el('div', { class: 'field' }, el('label', {}, 'Caption'), caption),
-    el('div', { class: 'row2' },
-      el('div', { class: 'field' }, el('label', {}, 'When'), date),
-      el('div', { class: 'field' }, el('label', {}, 'Which date idea?'), ideaSel)),
+    fixed ? null : el('div', { class: 'field' }, el('label', {}, 'Album'), albumSel),
+    fixed ? null : newFields,
     err,
     el('div', { class: 'modal-actions' }, el('div', { class: 'right' }, el('button', { type: 'button', class: 'btn ghost', 'data-close': true }, 'Cancel'), save)));
   openModal(form);
 }
 
 // ---------- lightbox ----------
-let lbIdx = 0;
-function openLightbox(i) { lbIdx = i; showLb(); $('#lightbox').hidden = false; }
+let lbList = [], lbIdx = 0;
+function openLightbox(list, i) { lbList = list; lbIdx = i; showLb(); $('#lightbox').hidden = false; }
 function showLb() {
-  const m = S.memories[lbIdx]; if (!m) return;
-  $('#lbImg').src = `/uploads/${encodeURIComponent(m.photo)}`;
-  $('#lbCap').textContent = [m.caption, m.date ? nice(m.date) : ''].filter(Boolean).join(' · ');
+  const m = lbList[lbIdx]; if (!m) return;
+  $('#lbImg').src = photoUrl(m);
+  const a = S.albums.find(x => x.id === m.album_id);
+  $('#lbCap').textContent = [m.caption || a?.title, `${lbIdx + 1} / ${lbList.length}`].filter(Boolean).join(' · ');
 }
-const lbMove = d => { lbIdx = (lbIdx + d + S.memories.length) % S.memories.length; showLb(); };
+const lbMove = d => { lbIdx = (lbIdx + d + lbList.length) % lbList.length; showLb(); };
 $('#lbClose').onclick = () => ($('#lightbox').hidden = true);
 $('#lbPrev').onclick = () => lbMove(-1);
 $('#lbNext').onclick = () => lbMove(1);

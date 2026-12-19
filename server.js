@@ -60,7 +60,38 @@ db.exec(`
     added_by TEXT,
     created_at TEXT DEFAULT (datetime('now'))
   );
+  CREATE TABLE IF NOT EXISTS albums (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    date TEXT,
+    notes TEXT DEFAULT '',
+    idea_id INTEGER,
+    cover INTEGER,
+    added_by TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
 `);
+
+// Migration: photos uploaded before albums existed get grouped into albums by caption + date.
+if (!db.prepare('PRAGMA table_info(memories)').all().some(c => c.name === 'album_id')) {
+  db.exec('ALTER TABLE memories ADD COLUMN album_id INTEGER');
+}
+{
+  const loose = db.prepare('SELECT * FROM memories WHERE album_id IS NULL ORDER BY created_at').all();
+  const groups = new Map();
+  for (const m of loose) {
+    const key = `${m.caption}|${m.date}|${m.idea_id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  }
+  const insA = db.prepare('INSERT INTO albums (title, date, idea_id, added_by) VALUES (?,?,?,?)');
+  const setA = db.prepare('UPDATE memories SET album_id = ? WHERE id = ?');
+  for (const ms of groups.values()) {
+    const m = ms[0];
+    const id = insA.run(m.caption || 'Memories', m.date, m.idea_id, m.added_by).lastInsertRowid;
+    for (const x of ms) setA.run(id, x.id);
+  }
+}
 
 // ---------- auth ----------
 const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
@@ -232,6 +263,7 @@ app.delete('/api/ideas/:id', auth, (req, res) => {
     db.prepare('DELETE FROM ideas WHERE id = ?').run(cur.id);
     db.prepare('UPDATE events SET idea_id = NULL WHERE idea_id = ?').run(cur.id);
     db.prepare('UPDATE memories SET idea_id = NULL WHERE idea_id = ?').run(cur.id);
+    db.prepare('UPDATE albums SET idea_id = NULL WHERE idea_id = ?').run(cur.id);
   }
   res.json({ ok: true });
 });
@@ -269,19 +301,55 @@ app.delete('/api/events/:id', auth, (req, res) => {
   res.json({ ok: true });
 });
 
-// ---------- memories ----------
-app.get('/api/memories', auth, (req, res) => {
-  res.json(db.prepare('SELECT * FROM memories ORDER BY date DESC, created_at DESC').all());
+// ---------- albums & photos ----------
+app.get('/api/albums', auth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM albums ORDER BY date DESC, created_at DESC').all());
 });
 
-app.post('/api/memories', auth, upload.array('photos', 20), (req, res) => {
+app.get('/api/memories', auth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM memories ORDER BY created_at, id').all());
+});
+
+// Upload photos into an album. Send album_id to add to an existing one,
+// or title + date (+ idea_id) to create a new album in the same request.
+app.post('/api/memories', auth, upload.array('photos', 30), (req, res) => {
   if (!req.files?.length) return res.status(400).json({ error: 'Add a photo' });
   const b = req.body;
-  const date = isDate(b.date) ? b.date : new Date().toISOString().slice(0, 10);
-  const ideaId = b.idea_id ? +b.idea_id : null;
-  const ins = db.prepare('INSERT INTO memories (photo, caption, date, idea_id, added_by) VALUES (?,?,?,?,?)');
-  for (const f of req.files) ins.run(f.filename, str(b.caption, 500), date, ideaId, req.user);
-  if (ideaId) db.prepare(`UPDATE ideas SET status = 'done' WHERE id = ?`).run(ideaId);
+  let album = b.album_id ? db.prepare('SELECT * FROM albums WHERE id = ?').get(+b.album_id) : null;
+  if (!album) {
+    const title = str(b.title, 200).trim() || 'Memories';
+    const date = isDate(b.date) ? b.date : new Date().toISOString().slice(0, 10);
+    const ideaId = b.idea_id ? +b.idea_id : null;
+    const id = db.prepare('INSERT INTO albums (title, date, idea_id, added_by) VALUES (?,?,?,?)')
+      .run(title, date, ideaId, req.user).lastInsertRowid;
+    album = db.prepare('SELECT * FROM albums WHERE id = ?').get(id);
+  }
+  const ins = db.prepare('INSERT INTO memories (photo, caption, date, idea_id, album_id, added_by) VALUES (?,?,?,?,?,?)');
+  for (const f of req.files) ins.run(f.filename, '', album.date, album.idea_id, album.id, req.user);
+  if (album.idea_id) db.prepare(`UPDATE ideas SET status = 'done' WHERE id = ?`).run(album.idea_id);
+  res.json({ album_id: album.id });
+});
+
+app.patch('/api/albums/:id', auth, (req, res) => {
+  const cur = db.prepare('SELECT * FROM albums WHERE id = ?').get(req.params.id);
+  if (!cur) return res.status(404).json({ error: 'Not found' });
+  const b = req.body || {};
+  const cover = b.cover !== undefined
+    ? (db.prepare('SELECT id FROM memories WHERE id = ? AND album_id = ?').get(+b.cover, cur.id) ? +b.cover : cur.cover)
+    : cur.cover;
+  const date = isDate(b.date) ? b.date : cur.date;
+  db.prepare('UPDATE albums SET title=?, date=?, notes=?, cover=? WHERE id=?')
+    .run(b.title !== undefined ? str(b.title, 200).trim() || cur.title : cur.title, date,
+      b.notes !== undefined ? str(b.notes) : cur.notes, cover, cur.id);
+  db.prepare('UPDATE memories SET date = ? WHERE album_id = ?').run(date, cur.id);
+  res.json(db.prepare('SELECT * FROM albums WHERE id = ?').get(cur.id));
+});
+
+app.delete('/api/albums/:id', auth, (req, res) => {
+  const id = +req.params.id;
+  for (const m of db.prepare('SELECT photo FROM memories WHERE album_id = ?').all(id)) removeFile(m.photo);
+  db.prepare('DELETE FROM memories WHERE album_id = ?').run(id);
+  db.prepare('DELETE FROM albums WHERE id = ?').run(id);
   res.json({ ok: true });
 });
 
@@ -289,14 +357,18 @@ app.patch('/api/memories/:id', auth, (req, res) => {
   const b = req.body || {};
   const cur = db.prepare('SELECT * FROM memories WHERE id = ?').get(req.params.id);
   if (!cur) return res.status(404).json({ error: 'Not found' });
-  db.prepare('UPDATE memories SET caption=?, date=? WHERE id=?')
-    .run(b.caption !== undefined ? str(b.caption, 500) : cur.caption, isDate(b.date) ? b.date : cur.date, cur.id);
+  db.prepare('UPDATE memories SET caption=? WHERE id=?')
+    .run(b.caption !== undefined ? str(b.caption, 500) : cur.caption, cur.id);
   res.json({ ok: true });
 });
 
 app.delete('/api/memories/:id', auth, (req, res) => {
   const cur = db.prepare('SELECT * FROM memories WHERE id = ?').get(req.params.id);
-  if (cur) { removeFile(cur.photo); db.prepare('DELETE FROM memories WHERE id = ?').run(cur.id); }
+  if (cur) {
+    removeFile(cur.photo);
+    db.prepare('DELETE FROM memories WHERE id = ?').run(cur.id);
+    db.prepare('UPDATE albums SET cover = NULL WHERE cover = ?').run(cur.id);
+  }
   res.json({ ok: true });
 });
 

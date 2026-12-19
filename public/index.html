@@ -104,16 +104,30 @@
 
     <!-- Memories -->
     <section id="tab-memories" class="panel" hidden>
-      <div class="panel-head">
+      <div class="panel-head" id="memListHead">
         <div>
           <h2>Memories</h2>
           <p class="muted" id="memCount"></p>
         </div>
         <div class="head-actions">
-          <button class="btn primary" id="addMemBtn">+ Add photos</button>
+          <button class="btn primary" id="addMemBtn">+ New album</button>
         </div>
       </div>
-      <div id="memGrid" class="mem-grid"></div>
+      <div id="memAlbumHead" hidden>
+        <button class="back" id="memBack">‹ All memories</button>
+        <div class="panel-head">
+          <div>
+            <h2 id="albumTitle"></h2>
+            <p class="muted" id="albumMeta"></p>
+            <p class="album-notes" id="albumNotes" hidden></p>
+          </div>
+          <div class="head-actions">
+            <button class="btn ghost" id="albumEdit">✎ Edit</button>
+            <button class="btn primary" id="albumAdd">+ Add photos</button>
+          </div>
+        </div>
+      </div>
+      <div id="memGrid" class="album-grid"></div>
     </section>
   </main>
 </div>

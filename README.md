@@ -8,7 +8,7 @@ Log in with a shared passcode. No accounts needed.
   Ideas move Wishlist → Planned (when you put one on the calendar) → Done (when you add photos or tap "We did it").
 - **Calendar**: month view and an upcoming list. Tap a day to see it, double-click a day (desktop) to add a plan.
   It also has a private feed link (tap your initial, top right) you can subscribe to in your iPhone or Google calendar.
-- **Memories**: upload up to 20 photos at once, with a caption and a date. Photos are shrunk on the phone first, so uploads are fast.
+- **Memories**: albums, one per date (e.g. "Our first date"). Open an album to see its photos, add more anytime (up to 30 per upload), pick a cover with ★. Photos are shrunk on the phone first, so uploads are fast.
 - Refreshes every 20 s, so you see each other's updates.
 
 ## Run locally
