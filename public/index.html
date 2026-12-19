@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf5ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Our Little Space</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- Login -->
+<section id="login" class="login" hidden>
+  <div class="login-card">
+    <div class="login-mark">💌</div>
+    <h1 class="site-title">Our Little Space</h1>
+    <p class="muted">Date ideas, plans and memories, just for us.</p>
+    <form id="loginForm">
+      <p class="label">Who's this?</p>
+      <div id="nameChoices" class="name-choices"></div>
+      <label class="label" for="passcode">Passcode</label>
+      <input id="passcode" type="password" autocomplete="current-password" required>
+      <p id="loginErr" class="err" hidden></p>
+      <button class="btn primary wide" type="submit">Come in</button>
+    </form>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark">💌</span>
+      <span class="site-title small">Our Little Space</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="ideas" class="tab active"><span class="ti">✨</span><span>Ideas</span></button>
+      <button data-tab="calendar" class="tab"><span class="ti">📅</span><span>Calendar</span></button>
+      <button data-tab="memories" class="tab"><span class="ti">📸</span><span>Memories</span></button>
+    </nav>
+    <button class="me" id="meBtn" title="Settings"></button>
+  </header>
+
+  <main>
+    <!-- Ideas -->
+    <section id="tab-ideas" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Date ideas</h2>
+          <p class="muted" id="ideasCount"></p>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost" id="surpriseBtn">🎲 Surprise me</button>
+          <button class="btn primary" id="addIdeaBtn">+ Add idea</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="chips" id="statusChips">
+          <button class="chip active" data-status="all">All</button>
+          <button class="chip" data-status="idea">Wishlist</button>
+          <button class="chip" data-status="planned">Planned</button>
+          <button class="chip" data-status="done">Done</button>
+          <button class="chip" data-status="fav">♥ Favourites</button>
+        </div>
+        <select id="catFilter" class="select"></select>
+      </div>
+      <div id="ideasGrid" class="ideas-grid"></div>
+    </section>
+
+    <!-- Calendar -->
+    <section id="tab-calendar" class="panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 id="monthLabel"></h2>
+          <p class="muted" id="nextDate"></p>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost icon" id="prevMonth" aria-label="Previous month">‹</button>
+          <button class="btn ghost" id="todayBtn">Today</button>
+          <button class="btn ghost icon" id="nextMonth" aria-label="Next month">›</button>
+          <button class="btn primary" id="addEventBtn">+ Add plan</button>
+        </div>
+      </div>
+      <div class="cal-wrap">
+        <div class="cal">
+          <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <aside class="agenda">
+          <h3 id="agendaTitle">Coming up</h3>
+          <div id="agendaList"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Memories -->
+    <section id="tab-memories" class="panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Memories</h2>
+          <p class="muted" id="memCount"></p>
+        </div>
+        <div class="head-actions">
+          <button class="btn primary" id="addMemBtn">+ Add photos</button>
+        </div>
+      </div>
+      <div id="memGrid" class="mem-grid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal shell -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <button class="modal-x" data-close aria-label="Close">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" class="lightbox" hidden>
+  <button class="lb-x" id="lbClose" aria-label="Close">×</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous">‹</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="Next">›</button>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

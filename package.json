@@ -1,0 +1,19 @@
+{
+  "name": "date-space",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Our shared space: date ideas, calendar and memories.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "PASSCODE=test SESSION_SECRET=dev node --no-warnings --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.0.2"
+  }
+}
