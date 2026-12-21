@@ -49,8 +49,8 @@ const Scene = (() => {
   // ---------- static art ----------
   function art(tod) {
     const night = tod === 'night';
-    const stars = night ? Array.from({ length: 45 }, (_, i) => {
-      const x = (i * 263) % W, y = (i * 97) % 300 + 8, r = (i % 3) * 0.5 + 0.8;
+    const stars = night ? Array.from({ length: 110 }, (_, i) => {
+      const x = (i * 263) % W, y = ((i * 97) % 1040) - 720, r = (i % 3) * 0.5 + 0.8;
       return `<circle class="star" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${(i % 7) * 0.45}s"/>`;
     }).join('') : '';
     const flowers = Array.from({ length: 26 }, (_, i) => {
@@ -67,13 +67,12 @@ const Scene = (() => {
   <radialGradient id="glowG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
   <clipPath id="pinClip"><rect x="-17" y="-17" width="34" height="34" rx="2"/></clipPath>
 </defs>
-<rect width="${W}" height="${H}" fill="url(#skyG)"/>
 <g class="stars">${stars}</g>
 ${night
-    ? `<g class="moon" transform="translate(1080 90)"><circle r="34" fill="#fdf3d6"/><circle cx="14" cy="-8" r="30" class="moon-cut"/><circle cx="-12" cy="8" r="4" fill="#efe2bb"/></g>`
+    ? `<g class="moon" transform="translate(1080 90)"><mask id="moonM"><circle r="34" fill="#fff"/><circle cx="14" cy="-8" r="30" fill="#000"/></mask><circle r="44" fill="#fdf3d6" opacity=".12"/><g mask="url(#moonM)"><circle r="34" fill="#fdf3d6"/><circle cx="-14" cy="10" r="4" fill="#efe2bb"/></g></g>`
     : `<g transform="translate(1080 ${tod === 'day' ? 80 : 150})"><g class="sun"><circle r="60" fill="#fff3c4" opacity=".45"/><circle r="38" fill="${tod === 'day' ? '#ffd86b' : '#ffb27a'}"/></g></g>`}
 <g class="clouds">
-  ${[[0, 70, 1, 0], [1, 150, .7, -40], [2, 40, .85, -80]].map(([k, y, s, d]) =>
+  ${[[0, 70, 1, 0], [1, 150, .7, -40], [2, 40, .85, -80], [3, -120, .9, -20], [4, -280, .75, -60], [5, -450, 1, -100]].map(([k, y, s, d]) =>
     `<g class="cloud" style="animation-duration:${70 + k * 25}s;animation-delay:${d}s"><g transform="translate(0 ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="18"/><ellipse cx="-26" cy="4" rx="26" ry="14"/><ellipse cx="28" cy="2" rx="30" ry="15"/><ellipse cx="4" cy="-12" rx="26" ry="16"/></g></g>`).join('')}
 </g>
 <path class="hill far" d="M0 340 Q 180 250 400 320 T 820 290 T 1200 300 V600 H0Z"/>
@@ -326,8 +325,18 @@ ${flowers}
     root.querySelector('.mailbox')?.classList.toggle('has-mail', n > 0);
   }
 
+  // Fill any screen: keep the ground at the bottom and add sky above when the screen is taller.
+  function fit() {
+    if (!root) return;
+    const w = root.clientWidth || root.getBoundingClientRect().width, h = root.clientHeight || root.getBoundingClientRect().height;
+    if (!w || !h) return;
+    const hv = Math.max(H, W * h / w);
+    root.setAttribute('viewBox', `0 ${(H - hv).toFixed(1)} ${W} ${hv.toFixed(1)}`);
+    root.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+  }
+
   // Where the avatars stand, as a fraction of the scene width (for scrolling on phones)
   const avatarFrac = () => pointAt(curLen)[0] / W;
 
-  return { mount, setAlbums, setIdeasCount, avatarFrac, timeOfDay };
+  return { mount, setAlbums, setIdeasCount, avatarFrac, timeOfDay, fit };
 })();

@@ -4,7 +4,7 @@ A private shared site for two: date ideas (with inspo photos), a shared calendar
 Log in with a shared passcode. No accounts needed.
 
 ## Features
-- **Home**: an illustrated little world: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), and a balloon or wishing star (Surprise me). The sky follows the time of day. Above it, the "Day N together" counter (tap it to switch to weeks, months or hours), anniversary and milestone banners, a memory of the day (shuffle for another), fresh ideas and quick stats.
+- **Home**: an illustrated little world: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), and a balloon or wishing star (Surprise me). The sky follows the time of day. It fills the whole screen, with the "Day N together" counter in the sky (tap it to switch to weeks, months or hours) and anniversary banners.
 - **Ideas**: category, cost ($–$$$), link, notes, photo, favourites, filters, and a 🎲 "Surprise me" picker.
   Ideas move Wishlist → Planned (when you put one on the calendar) → Done (when you add photos or tap "We did it").
 - **Calendar**: month view and an upcoming list. Tap a day to see it, double-click a day (desktop) to add a plan.

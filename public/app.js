@@ -126,6 +126,7 @@ function setTab(t) {
   S.tab = t;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
   for (const id of ['home', 'ideas', 'calendar', 'memories']) $('#tab-' + id).hidden = id !== t;
+  layoutHome();
   FX.movePill($('#tabs'));
   if (changed) {
     const panel = $('#tab-' + t);
@@ -614,6 +615,7 @@ function renderHome(animate = false) {
   const since = S.settings.together_since;
   $('#homeSetup').hidden = !!since;
   $('#homeMain').hidden = !since;
+  layoutHome();
   if (!since) return;
 
   const h = new Date().getHours();
@@ -631,17 +633,19 @@ function renderHome(animate = false) {
   $('#anniv').hidden = !msg;
 
   updateScene();
-  renderMemOfDay();
-  renderFresh();
-
-  const today = todayISO();
-  FX.countUp($('#stDates'), S.ideas.filter(i => i.status === 'done').length);
-  FX.countUp($('#stPhotos'), S.memories.length);
-  FX.countUp($('#stWish'), S.ideas.filter(i => i.status === 'idea').length);
-  FX.countUp($('#stPlanned'), S.events.filter(e => e.date >= today).length);
 }
 
 let sceneTod = null, sceneKey = '';
+// Home is full screen: measure the header and phone tab bar, then fit the world to what's left.
+function layoutHome() {
+  const on = S.tab === 'home' && !!S.settings.together_since && !!S.me;
+  document.body.classList.toggle('home-mode', on);
+  const tabs = $('#tabs'), fixedTabs = getComputedStyle(tabs).position === 'fixed';
+  document.documentElement.style.setProperty('--header-h', $('.top').offsetHeight + 'px');
+  document.documentElement.style.setProperty('--tabbar-h', (fixedTabs ? tabs.offsetHeight : 0) + 'px');
+  if (on) { Scene.fit(); }
+}
+addEventListener('resize', () => { layoutHome(); scrollSceneToUs(); });
 function mountScene() {
   sceneTod = Scene.timeOfDay(); sceneKey = '';
   Scene.mount($('#scene'), {
@@ -656,6 +660,7 @@ function mountScene() {
     },
   });
   $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod;
+  Scene.fit();
 }
 function updateScene() {
   if (Scene.timeOfDay() !== sceneTod) mountScene();
@@ -694,59 +699,6 @@ $('#counter').addEventListener('click', e => {
   const r = $('#counter').getBoundingClientRect();
   FX.hearts(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2, 9);
 });
-
-function pickMemory(random) {
-  const list = S.memories;
-  if (!list.length) return null;
-  if (!random) {
-    if (S.modId && list.some(m => m.id === S.modId)) return list.find(m => m.id === S.modId);
-    // "memory of the day": same pick all day, changes tomorrow
-    const seed = [...todayISO()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    return list[seed % list.length];
-  }
-  const others = list.filter(m => m.id !== S.modId);
-  return (others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))];
-}
-
-function renderMemOfDay(random = false) {
-  const wrap = $('#memOfDay');
-  const m = pickMemory(random);
-  if (!m) {
-    S.modId = null;
-    wrap.replaceChildren(el('div', { class: 'mod-empty' },
-      el('div', { class: 'big' }, '📷'), el('p', {}, 'Your favourite photos will pop up here.'),
-      el('button', { class: 'btn primary sm', onclick: () => memoryModal() }, '+ Add your first album')));
-    $('#shuffleMem').hidden = true;
-    return;
-  }
-  $('#shuffleMem').hidden = S.memories.length < 2;
-  if (!random && S.modId === m.id && wrap.querySelector('.polaroid')) return; // already showing
-  S.modId = m.id;
-  const a = S.albums.find(x => x.id === m.album_id);
-  const tilt = ((m.id * 37) % 7) - 3;
-  const card = el('figure', { class: 'polaroid tilt', style: `--r:${tilt}deg`, title: 'Open album', onclick: () => { setTab('memories'); openAlbum(m.album_id); } },
-    el('img', { src: photoUrl(m), alt: a?.title || '' }),
-    el('figcaption', {}, el('span', { class: 'pol-title' }, a?.title || 'Us'), a?.date ? el('span', { class: 'pol-date' }, nice(a.date)) : null));
-  if (random && !FX.reduced()) {
-    const old = wrap.querySelector('.polaroid');
-    if (old) { old.classList.add('toss'); setTimeout(() => wrap.replaceChildren(card), 260); card.classList.add('drop'); return; }
-  }
-  wrap.replaceChildren(card);
-}
-$('#shuffleMem').onclick = () => renderMemOfDay(true);
-
-function renderFresh() {
-  const box = $('#freshIdeas'); box.replaceChildren();
-  const fresh = [...S.ideas].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || b.id - a.id).filter(i => i.status !== 'done').slice(0, 4);
-  if (!fresh.length) {
-    box.append(el('p', { class: 'muted' }, 'No ideas yet. '), el('button', { class: 'btn primary sm', onclick: () => ideaModal() }, '+ Add one'));
-    return;
-  }
-  for (const i of fresh) box.append(el('button', { class: 'fresh-row', type: 'button', onclick: () => goToIdea(i.id) },
-    el('span', { class: 'fresh-emoji' }, catEmoji(i.category)),
-    el('span', { class: 'fresh-main' }, el('span', { class: 'fresh-title' }, i.title), el('span', { class: 'fresh-by' }, `${STATUS_LABEL[i.status]}${i.added_by ? ' · from ' + i.added_by : ''}`)),
-    el('span', { class: 'fresh-go' }, '→')));
-}
 
 function goToIdea(id) {
   S.status = 'all'; S.cat = 'all';

@@ -659,3 +659,26 @@ main { max-width: 1180px; margin: 0 auto; padding: 28px 28px 60px; }
 }
 .scene.t-night .tree .lm-body, .scene.t-night .flower, .scene.t-night .mailbox .lm-body { filter: brightness(.72) saturate(.85); }
 .scene.t-evening .tree .lm-body, .scene.t-evening .flower { filter: brightness(.92); }
+
+/* ---------- full-screen Home ---------- */
+.scene-wrap { background: linear-gradient(180deg, var(--sky1), var(--sky2) 78%); }
+body.home-mode main { max-width: none; padding: 0; }
+body.home-mode .scene-wrap {
+  height: calc(100vh - var(--header-h, 66px)); height: calc(100dvh - var(--header-h, 66px));
+  margin: 0; border-radius: 0; box-shadow: none;
+}
+body.home-mode .scene-scroll, body.home-mode .scene { height: 100%; }
+body.home-mode .scene-hud { top: 4vh; left: 4vw; }
+body.home-mode .scene-hud .counter-num { font-size: clamp(64px, 9vw, 130px); }
+body.home-mode .top { border-bottom-color: transparent; }
+
+@media (max-width: 640px) {
+  body.home-mode .scene-wrap {
+    height: calc(100vh - var(--header-h, 58px) - var(--tabbar-h, 70px));
+    height: calc(100dvh - var(--header-h, 58px) - var(--tabbar-h, 70px));
+    margin: 0;
+  }
+  body.home-mode .scene-hud { position: absolute; top: 3vh; left: 0; right: 0; padding: 0 12px; background: none; }
+  body.home-mode .scene { width: 900px; }
+  body.home-mode .scene-help { bottom: 14px; }
+}
