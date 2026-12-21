@@ -641,6 +641,18 @@ function layoutHome() {
   document.documentElement.style.setProperty('--header-h', $('.top').offsetHeight + 'px');
   document.documentElement.style.setProperty('--tabbar-h', (fixedTabs ? tabs.offsetHeight : 0) + 'px');
   if (on) { Scene.fit(); }
+  syncChrome();
+}
+// Tint the phone's status bar / overscroll with the sky on Home, cream elsewhere.
+const SKY_TOP = { morning: '#ffc4ad', day: '#8fc8f2', evening: '#8a74c4', night: '#0b1233' };
+function syncChrome() {
+  const home = document.body.classList.contains('home-mode');
+  const c = home ? (SKY_TOP[sceneTod || Scene.timeOfDay()] || '#fbf5ef') : '#fbf5ef';
+  let m = document.querySelector('meta[name=theme-color]');
+  if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); }
+  if (m.content !== c) m.content = c;
+  document.documentElement.style.background = c;
+  document.body.style.background = home ? c : '';
 }
 addEventListener('resize', () => { layoutHome(); scrollSceneToUs(); });
 // Home world: real 3D (Three.js) by default, the 2.5D drawing as a switchable fallback.
@@ -662,6 +674,7 @@ function mountScene() {
   sceneTod = Scene.timeOfDay(); sceneKey = '';
   const is3d = view === '3d' && can3d();
   $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod + (is3d ? ' is-3d' : '');
+  syncChrome();
   $('#sceneScroll').hidden = is3d; $('#world3d').hidden = !is3d;
   $('#helpText').textContent = is3d ? 'Drag to spin · tap around our little world ✨' : 'Tap around our little world ✨';
   $('#helpPhone').hidden = is3d;
@@ -681,7 +694,7 @@ const active3d = () => view === '3d' && W3 && !$('#world3d').hidden;
 function updateScene() {
   if (mounting) return;
   if (Scene.timeOfDay() !== sceneTod) {
-    if (active3d()) { sceneTod = Scene.timeOfDay(); W3.setTime(sceneTod); $('#sceneWrap').className = 'scene-wrap is-3d tod-' + sceneTod; }
+    if (active3d()) { sceneTod = Scene.timeOfDay(); W3.setTime(sceneTod); $('#sceneWrap').className = 'scene-wrap is-3d tod-' + sceneTod; syncChrome(); }
     else return mountScene();
   }
   const V = active3d() ? W3 : Scene;
