@@ -400,17 +400,22 @@ function makePin(album, coverUrl, i) {
   card.add(mesh(rbox(1.05, 1.2, .08, .03), '#ffffff', { pos: [0, 0, 0] }));
   const url = album && coverUrl(album);
   const photoMat = new THREE.MeshStandardMaterial({ color: url ? '#ffffff' : '#f3c8d2', roughness: .6 });
+  paintingMats.push(photoMat);
   if (url) new THREE.TextureLoader().load(url, t => {
     t.colorSpace = THREE.SRGBColorSpace;
     const a = t.image.width / t.image.height; // cover-crop into a square
     if (a > 1) { t.repeat.set(1 / a, 1); t.offset.set((1 - 1 / a) / 2, 0); } else { t.repeat.set(1, a); t.offset.set(0, (1 - a) / 2); }
-    photoMat.map = t; photoMat.needsUpdate = true;
+    photoMat.map = t; photoMat.emissiveMap = t; photoMat.needsUpdate = true;
   });
   [.05, -.05].forEach(z => {
     const ph = new THREE.Mesh(new THREE.PlaneGeometry(.86, .86), photoMat); ph.position.set(0, .1, z);
     if (z < 0) ph.rotation.y = Math.PI; card.add(ph);
   });
   card.add(mesh(sph(.06, 10, 8), '#d6546f', { pos: [0, .56, .07], cast: false }));
+  // little lamp on a hook above the photo, shining on both sides
+  card.add(mesh(cyl(.02, .02, .3, 6), '#4a4555', { pos: [0, .74, 0], cast: false }));
+  card.add(mesh(new THREE.ConeGeometry(.15, .14, 10), '#4a4555', { pos: [0, .93, 0], cast: false }));
+  const lamp = glow(card, [0, .8, 0], { color: '#ffe3a8', real: false, pool: false, halo: 1.2 }); lamp.bulb.scale.setScalar(.6);
   if (!album) {
     const plus = mat('#ffffff');
     card.add(mesh(box(.36, .08, .03), plus, { pos: [0, .1, .07], cast: false }), mesh(box(.08, .36, .03), plus, { pos: [0, .1, .07], cast: false }));
@@ -817,8 +822,10 @@ function setTime(t) { if (t === tod || !renderer) return; tod = t; applyTod(); e
 function setIdeasCount(n) { ideasCount = n; }
 function setAlbums(albums, coverUrl) {
   if (!pinsGroup) return;
-  pinsGroup.children.forEach(c => c.traverse(o => o.geometry?.dispose?.()));
+  const old = new Set(); pinsGroup.traverse(o => { old.add(o); o.geometry?.dispose?.(); });
   pinsGroup.clear();
+  for (let i = glows.length - 1; i >= 0; i--) if (old.has(glows[i].halo)) glows.splice(i, 1);
+  paintingMats.length = 0; building = 'home';
   tappables = tappables.filter(o => o.userData.act !== 'album' && o.userData.act !== 'newAlbum');
   const list = albums.slice(0, 7);
   const items = list.length ? list : [null];
@@ -1340,7 +1347,7 @@ function fillGallery(albums, coverUrl) {
   if (!galleryFrames) return;
   const old = new Set(); galleryFrames.traverse(o => { old.add(o); o.geometry?.dispose?.(); }); galleryFrames.clear();
   for (let i = glows.length - 1; i >= 0; i--) if (old.has(glows[i].halo)) glows.splice(i, 1);
-  paintingMats.length = 0; building = 'memory';
+  building = 'memory'; // paintingMats were reset in setAlbums
   tappables = tappables.filter(o => !(o.userData.island === 'memory' && o.userData.act === 'album'));
   const list = albums.slice(0, 10), n = list.length;
   list.forEach((a, i) => {
