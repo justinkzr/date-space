@@ -179,8 +179,8 @@ function makeTree() {
 }
 // Nailong plush: one smooth egg shape (tall dome head flowing into a pear body),
 // big dark eyes set wide, open pink smile, cream belly, stubby arms and feet with brown claws.
-const NL_PROFILE = [[0, 0], [.34, .02], [.5, .12], [.56, .3], [.55, .5], [.5, .7], [.47, .86], [.49, 1.0], [.52, 1.18], [.5, 1.38], [.42, 1.6], [.28, 1.78], [.1, 1.87], [0, 1.88]];
-const NL_Z = .86; // front-to-back squash
+const NL_PROFILE = [[0, 0], [.4, .02], [.57, .12], [.63, .3], [.64, .5], [.62, .72], [.6, .92], [.59, 1.08], [.55, 1.26], [.47, 1.43], [.34, 1.56], [.17, 1.64], [0, 1.66]];
+const NL_Z = .92; // front-to-back squash
 function nlRadius(y) {
   for (let i = 1; i < NL_PROFILE.length; i++) {
     const [r0, y0] = NL_PROFILE[i - 1], [r1, y1] = NL_PROFILE[i];
@@ -200,11 +200,11 @@ function makeNailong() {
   const body = mesh(new THREE.LatheGeometry(curvePts, 48), Y, { scale: [1, 1, NL_Z] });
   n.add(body);
   // cream belly: a big soft oval on the lower front
-  const belly = mesh(sph(.3, 28, 20), '#fbf0d6', { scale: [1, 1.22, .34], cast: false });
-  belly.position.set(...onNailong(-.02, .46, -.06)); belly.rotation.x = -.12; n.add(belly);
+  const belly = mesh(sph(.36, 28, 20), '#fbf0d6', { scale: [1, 1.15, .34], cast: false });
+  belly.position.set(...onNailong(0, .48, -.07)); belly.rotation.x = -.12; n.add(belly);
   // eyes: wide apart, dark eyes with a white rim and a tiny shine
   [-1, 1].forEach(sd => {
-    const [x, y, z] = onNailong(sd * .28, 1.2, 0);
+    const [x, y, z] = onNailong(sd * .3, 1.12, 0);
     const eye = new THREE.Group(); eye.position.set(x, y, z); eye.rotation.y = sd * .5;
     eye.add(mesh(sph(.135, 20, 14), '#f7f6ef', { scale: [1, 1.05, .35], cast: false }));
     eye.add(mesh(sph(.115, 20, 14), '#1e1a1d', { scale: [1, 1.05, .35], pos: [0, 0, .012], cast: false }));
@@ -213,28 +213,28 @@ function makeNailong() {
     n.add(eye);
   });
   // open smile: a half-moon of dark pink with a lighter tongue
-  const mouth = new THREE.Group(); mouth.position.set(...onNailong(.02, 1.06, .005));
+  const mouth = new THREE.Group(); mouth.position.set(...onNailong(0, .96, .005));
   mouth.add(new THREE.Mesh(new THREE.CircleGeometry(.11, 24, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: '#b8344e', roughness: .7 })));
   const tongue = new THREE.Mesh(new THREE.CircleGeometry(.06, 20, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: '#f08aa0', roughness: .7 }));
   tongue.position.set(0, -.045, .003); tongue.scale.set(1.15, .6, 1); mouth.add(tongue);
   mouth.scale.set(1.25, .8, 1); mouth.position.y += .02; n.add(mouth);
   // stubby arms sticking out, with little brown claws
   [-1, 1].forEach(sd => {
-    const arm = new THREE.Group(); arm.position.set(sd * .46, .74, .14); arm.rotation.z = sd * -1.15; arm.rotation.y = sd * .45;
-    arm.add(mesh(cap(.12, .24), Y, { pos: [0, -.18, 0] }));
+    const arm = new THREE.Group(); arm.position.set(sd * .6, .74, .12); arm.rotation.z = sd * .95; arm.rotation.y = sd * -.35;
+    arm.add(mesh(cap(.13, .26), Y, { pos: [0, -.2, 0] }));
     for (let k = -1; k <= 1; k++) arm.add(mesh(sph(.032, 8, 6), CLAW, { pos: [k * .045, -.42, .04], cast: false }));
     n.add(arm);
   });
   // feet poking forward, brown claws on the tips
   [-1, 1].forEach(sd => {
-    const ft = new THREE.Group(); ft.position.set(sd * .22, .1, .25);
-    ft.add(mesh(cap(.13, .16), Y, { rot: [Math.PI / 2, 0, 0], pos: [0, 0, .08] }));
-    for (let k = -1; k <= 1; k++) ft.add(mesh(sph(.035, 8, 6), CLAW, { pos: [k * .06, -.02, .3], cast: false }));
+    const ft = new THREE.Group(); ft.position.set(sd * .26, .1, .42);
+    ft.add(mesh(sph(.16, 18, 14), Y, { scale: [1, .8, 1.05] }));
+    for (let k = -1; k <= 1; k++) ft.add(mesh(sph(.032, 8, 6), CLAW, { pos: [k * .06, -.03, .16], cast: false }));
     n.add(ft);
   });
   // little tail
-  n.add(mesh(new THREE.ConeGeometry(.13, .42, 12), '#ecbb2c', { pos: [0, .25, -.47], rot: [-1.95, 0, 0] }));
-  n.scale.setScalar(.78);
+  n.add(mesh(sph(.14, 14, 10), '#ecbb2c', { scale: [.8, .8, 1.3], pos: [0, .2, -.6] }));
+  n.scale.setScalar(.8);
   return n;
 }
 // Puppy plush: big head with brown patches over the eyes and ears, a white blaze down the middle,
