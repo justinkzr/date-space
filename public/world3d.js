@@ -1385,7 +1385,7 @@ function buildTravel() {
   travelPlane = new THREE.Group();
   const pl = new THREE.Group(); pl.position.set(4.3, 0, 0);
   pl.add(mesh(cap(.12, .5), '#ffffff', { rot: [Math.PI / 2, 0, 0] }), mesh(box(.9, .04, .22), '#d6546f', { pos: [0, 0, 0] }), mesh(box(.32, .04, .12), '#d6546f', { pos: [0, 0, -.34] }), mesh(box(.04, .2, .12), '#d6546f', { pos: [0, .1, -.34] }));
-  pl.rotation.y = 0; travelPlane.add(pl); travelPlane.position.set(0, 4.6, 0); travelPlane.rotation.z = .25; g.add(travelPlane);
+  pl.rotation.y = Math.PI; travelPlane.add(pl); travelPlane.position.set(0, 4.6, 0); travelPlane.rotation.z = .25; g.add(travelPlane);
   // suitcases
   const cases = new THREE.Group(); cases.position.set(4.6, 0, 3.6); cases.rotation.y = -.5;
   cases.add(mesh(rbox(1.2, .8, .45, .08), '#d6546f', { pos: [0, .4, 0] }), mesh(rbox(.9, .6, .4, .07), '#8fd3f4', { pos: [.05, 1.1, 0] }), mesh(rbox(.6, .45, .35, .06), '#f9d48a', { pos: [0, 1.62, 0] }));
