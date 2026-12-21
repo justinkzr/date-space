@@ -682,3 +682,9 @@ body.home-mode .top { border-bottom-color: transparent; }
   body.home-mode .scene { width: 900px; }
   body.home-mode .scene-help { bottom: 14px; }
 }
+
+/* no browser focus rings on tap/click; a soft one only for keyboard users */
+button:focus, [role="button"]:focus, .tab:focus { outline: none; }
+.tab:focus-visible { outline: none; box-shadow: none; }
+.tab:focus-visible span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+.btn:focus-visible, .chip:focus-visible, .counter:focus-visible { outline: 2px solid var(--rose-soft); outline-offset: 2px; }
