@@ -99,7 +99,9 @@ async function start() {
   } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
   $('#meBtn').textContent = S.me.slice(0, 1).toUpperCase();
+  mountScene();
   await refresh();
+  scrollSceneToUs();
   requestAnimationFrame(() => FX.movePill($('#tabs')));
   if (document.fonts) document.fonts.ready.then(() => FX.movePill($('#tabs')));
 }
@@ -128,7 +130,7 @@ function setTab(t) {
   if (changed) {
     const panel = $('#tab-' + t);
     panel.classList.remove('enter'); void panel.offsetWidth; panel.classList.add('enter');
-    if (t === 'home') renderHome(true);
+    if (t === 'home') { renderHome(true); requestAnimationFrame(scrollSceneToUs); }
   }
   window.scrollTo({ top: 0 });
 }
@@ -628,6 +630,7 @@ function renderHome(animate = false) {
   $('#anniv').textContent = msg;
   $('#anniv').hidden = !msg;
 
+  updateScene();
   renderMemOfDay();
   renderFresh();
 
@@ -636,6 +639,33 @@ function renderHome(animate = false) {
   FX.countUp($('#stPhotos'), S.memories.length);
   FX.countUp($('#stWish'), S.ideas.filter(i => i.status === 'idea').length);
   FX.countUp($('#stPlanned'), S.events.filter(e => e.date >= today).length);
+}
+
+let sceneTod = null, sceneKey = '';
+function mountScene() {
+  sceneTod = Scene.timeOfDay(); sceneKey = '';
+  Scene.mount($('#scene'), {
+    names: S.config.names,
+    handlers: {
+      memories: () => setTab('memories'),
+      ideas: () => setTab('ideas'),
+      calendar: () => setTab('calendar'),
+      surprise: () => surprise(),
+      newAlbum: () => memoryModal(),
+      album: id => { setTab('memories'); openAlbum(id); },
+    },
+  });
+  $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod;
+}
+function updateScene() {
+  if (Scene.timeOfDay() !== sceneTod) mountScene();
+  const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id]));
+  if (key !== sceneKey) { sceneKey = key; Scene.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
+  Scene.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
+}
+function scrollSceneToUs() {
+  const sc = $('#sceneScroll');
+  if (sc.scrollWidth > sc.clientWidth + 4) sc.scrollLeft = Scene.avatarFrac() * sc.scrollWidth - sc.clientWidth / 2;
 }
 
 function renderCounter(animate) {
@@ -740,6 +770,7 @@ $('#sinceForm').onsubmit = async e => {
   const v = $('#sinceInput').value; if (!v) return;
   await saveSince(v);
   renderHome(true);
+  requestAnimationFrame(scrollSceneToUs);
   FX.confetti();
 };
 $('#sinceInput').max = todayISO();

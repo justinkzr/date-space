@@ -66,16 +66,21 @@
       </div>
 
       <div id="homeMain" hidden>
-        <div class="hero">
-          <p class="hero-hi" id="heroHi"></p>
-          <button class="counter" id="counter" type="button" aria-live="polite">
-            <span class="counter-pre" id="counterPre">Day</span>
-            <span class="counter-num" id="counterNum">0</span>
-            <span class="counter-sub" id="counterSub">together 💕</span>
-          </button>
-          <p class="hero-since"><span id="sinceText"></span> <button class="link-btn" id="sinceEdit" type="button">change</button></p>
-          <p class="hero-hint">tap the number ✨</p>
-          <p class="anniv" id="anniv" hidden></p>
+        <div class="scene-wrap" id="sceneWrap">
+          <div class="scene-hud">
+            <p class="hero-hi" id="heroHi"></p>
+            <button class="counter" id="counter" type="button" aria-live="polite">
+              <span class="counter-pre" id="counterPre">Day</span>
+              <span class="counter-num" id="counterNum">0</span>
+              <span class="counter-sub" id="counterSub">together 💕</span>
+            </button>
+            <p class="hero-since"><span id="sinceText"></span> <button class="link-btn" id="sinceEdit" type="button">change</button></p>
+            <p class="anniv" id="anniv" hidden></p>
+          </div>
+          <div class="scene-scroll" id="sceneScroll">
+            <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Our little world"></svg>
+          </div>
+          <p class="scene-help">Tap around our little world ✨ <span class="only-phone">· swipe to explore</span></p>
         </div>
 
         <div class="home-grid">
@@ -210,6 +215,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="/fx.js"></script>
+<script src="/scene.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

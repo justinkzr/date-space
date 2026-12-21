@@ -513,3 +513,149 @@ main { max-width: 1180px; margin: 0 auto; padding: 28px 28px 60px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* =========================================================
+   Home scene: our little world
+   ========================================================= */
+.scene-wrap {
+  --sky1: #8fcdf2; --sky2: #e4f4ff; --hud: var(--ink); --hud-2: var(--ink-2); --num: var(--rose);
+  position: relative; border-radius: 26px; overflow: hidden; margin-bottom: 22px; background: var(--sky1);
+  box-shadow: 0 2px 6px rgba(60, 30, 40, .06), 0 18px 44px rgba(60, 30, 40, .12);
+}
+.scene-wrap.tod-morning { --sky1: #ffcfb8; --sky2: #fff1e0; }
+.scene-wrap.tod-evening { --sky1: #8a74c4; --sky2: #f7b9a8; --hud: #fff; --hud-2: rgba(255,255,255,.85); --num: #fff; }
+.scene-wrap.tod-night { --sky1: #0f1638; --sky2: #313b7a; --hud: #fff; --hud-2: rgba(255,255,255,.78); --num: #ffc9d5; }
+.scene .sky1 { stop-color: #8fcdf2; } .scene .sky2 { stop-color: #e4f4ff; }
+.scene.t-morning .sky1 { stop-color: #ffcfb8; } .scene.t-morning .sky2 { stop-color: #fff1e0; }
+.scene.t-evening .sky1 { stop-color: #8a74c4; } .scene.t-evening .sky2 { stop-color: #f7b9a8; }
+.scene.t-night .sky1 { stop-color: #0f1638; } .scene.t-night .sky2 { stop-color: #313b7a; }
+
+.scene-scroll { line-height: 0; }
+.scene { width: 100%; height: auto; display: block; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+.scene-hud { position: absolute; top: 22px; left: 30px; z-index: 2; pointer-events: none; text-align: left; }
+.scene-hud > * { pointer-events: auto; }
+.scene-hud .hero-hi { color: var(--hud-2); margin: 0 0 2px 4px; }
+.scene-hud .counter { align-items: flex-start; padding: 0 4px; }
+.scene-hud .counter-pre { color: var(--hud-2); font-size: 20px; }
+.scene-hud { text-shadow: 0 1px 8px rgba(0,0,0,.08); }
+.scene-hud .counter-num { color: var(--num); font-size: clamp(62px, 8.4vw, 108px); text-shadow: 0 2px 0 rgba(255,255,255,.25); }
+.scene-hud .counter:hover .counter-num { color: var(--num); filter: brightness(1.08); }
+.scene-hud .counter-sub { color: var(--hud); font-size: 20px; }
+.scene-hud .hero-since { color: var(--hud-2); margin: 6px 0 0 4px; }
+.tod-evening .link-btn, .tod-night .link-btn { color: #fff; }
+.scene-hud .anniv { margin-left: 4px; }
+.scene-help {
+  position: absolute; right: 14px; bottom: 12px; margin: 0; z-index: 2; font-size: 12.5px; color: var(--ink-2);
+  background: rgba(255,255,255,.85); padding: 5px 12px; border-radius: 999px; pointer-events: none;
+  animation: hint 3.2s ease-in-out infinite;
+}
+.only-phone { display: none; }
+
+/* art */
+.scene .hill.far { fill: #b9dcb1; } .scene .hill.near { fill: #9fcf98; }
+.scene.t-morning .hill.far { fill: #c6dfb8; } .scene.t-morning .hill.near { fill: #a9d39f; }
+.scene.t-evening .hill.far { fill: #a9b49b; } .scene.t-evening .hill.near { fill: #8fae86; }
+.scene.t-night .hill.far { fill: #2c4650; } .scene.t-night .hill.near { fill: #22403e; }
+.scene .road-edge { fill: none; stroke: #d9c2a6; stroke-width: 54; stroke-linecap: round; stroke-linejoin: round; }
+.scene .road { fill: none; stroke: #efdcc6; stroke-width: 46; stroke-linecap: round; stroke-linejoin: round; }
+.scene .road-line { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 14 16; stroke-linecap: round; opacity: .9; }
+.scene.t-night .road-edge { stroke: #4a4964; } .scene.t-night .road { stroke: #63627e; } .scene.t-night .road-line { stroke: #a9a8c2; }
+.scene .cloud { fill: #fff; opacity: .92; animation: drift linear infinite; }
+.scene.t-evening .cloud { fill: #ffe3ea; opacity: .75; }
+.scene.t-night .cloud { opacity: .1; }
+@keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(1360px); } }
+.scene .star { fill: #fff; animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .25; } }
+.scene .moon-cut { fill: #121a3e; }
+.scene .sun { animation: sunpulse 6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sunpulse { 50% { transform: scale(1.05); } }
+.scene.t-morning .sun, .scene.t-evening .sun { animation: none; }
+.scene .flower { animation: sway 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* landmarks */
+.scene .lm { cursor: pointer; outline: none; }
+.scene .lm-body { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+.scene .lm:hover .lm-body, .scene .lm:focus-visible .lm-body { transform: translateY(-5px) scale(1.04); }
+.scene .lm-body.poke { animation: poke .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes poke { 30% { transform: scale(1.1, .9); } 60% { transform: scale(.95, 1.08) translateY(-6px); } }
+.scene .sign rect { fill: rgba(255,255,255,.94); stroke: #eadbd0; }
+.scene .sign text { font: 600 12px var(--sans); fill: #6f5f64; }
+.scene .lm:hover .sign rect, .scene .lm:focus-visible .sign rect { fill: #fbe3e8; stroke: #f3b9c6; }
+.scene .lm:hover .sign text { fill: #b73f5a; }
+
+.scene .house-wall { fill: #fff6ec; stroke: #ead6c2; stroke-width: 3; }
+.scene .win { fill: #cfe7f5; }
+.scene .porch { fill: #efe2d2; }
+.scene.t-night .win, .scene.t-evening .win { fill: #ffd86b; }
+.scene.t-night .porch { fill: #ffe9a8; }
+.scene .smoke circle { fill: #fff; opacity: .55; animation: smoke 4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.scene .smoke circle:nth-child(2) { animation-delay: 1.3s; } .scene .smoke circle:nth-child(3) { animation-delay: 2.6s; }
+@keyframes smoke { 0% { transform: translateY(14px) scale(.4); opacity: 0; } 30% { opacity: .6; } 100% { transform: translateY(-24px) scale(1.3); opacity: 0; } }
+
+.scene .flag { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: 0 100%; transform: rotate(90deg); }
+.scene .mailbox.has-mail .flag { transform: none; }
+.scene .letter { opacity: 0; transition: opacity .3s; }
+.scene .mailbox.has-mail .letter { opacity: 1; animation: peek 2.2s ease-in-out infinite; }
+@keyframes peek { 50% { transform: translateY(-4px); } }
+
+.scene .canopy { animation: sway 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+.scene .swing { animation: swing 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+.scene .tree.swinging .swing { animation-duration: .9s; }
+@keyframes swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+.scene .bulb { fill: #ddd6cf; }
+.scene .lamp-glow { opacity: 0; transition: opacity .4s; }
+.scene.t-night .bulb, .scene.t-evening .bulb, .scene.lamp-on .bulb { fill: #ffe9a8; }
+.scene.t-night .lamp-glow, .scene.t-evening .lamp-glow, .scene.lamp-on .lamp-glow { opacity: 1; }
+.scene.t-night.lamp-on .lamp-glow { opacity: 0; } .scene.t-night.lamp-on .bulb { fill: #ddd6cf; }
+
+.scene .balloon .lm-body { animation: float 5s ease-in-out infinite; }
+.scene .balloon:hover .lm-body { animation-play-state: paused; }
+@keyframes float { 50% { transform: translateY(-14px) rotate(2deg); } }
+.scene .wish .lm-body { animation: float 4s ease-in-out infinite; }
+.scene .wish-glow { animation: twinkle 2s ease-in-out infinite; }
+
+/* album pins */
+.scene .pin { cursor: pointer; outline: none; }
+.scene .pin-body { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+.scene .pin-card { fill: #fff; filter: drop-shadow(0 3px 4px rgba(60, 30, 40, .22)); }
+.scene .pin:hover .pin-body, .scene .pin:focus-visible .pin-body { transform: translateY(-6px) scale(1.15); }
+.scene .pin .tip { opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.scene .pin:hover .tip, .scene .pin:focus-visible .tip { opacity: 1; }
+.scene .pin-empty text { fill: var(--rose); }
+
+/* the two of us */
+.scene .avatars { cursor: pointer; outline: none; }
+.scene .av-bob { animation: breathe 3s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translateY(-1.5px); } }
+.scene .avatars.walking .av-bob { animation: walkbob .32s ease-in-out infinite; }
+@keyframes walkbob { 50% { transform: translateY(-3px); } }
+.scene .leg { transform-box: fill-box; transform-origin: 50% 0; }
+.scene .avatars.walking .l1 { animation: leg .32s ease-in-out infinite alternate; }
+.scene .avatars.walking .l2 { animation: leg .32s ease-in-out infinite alternate-reverse; }
+@keyframes leg { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.scene .av-bob.hop { animation: hop .55s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes hop { 40% { transform: translateY(-18px); } 70% { transform: translateY(0) scale(1.04, .96); } }
+.scene .name-tag { font: 600 11px var(--sans); fill: #6f5f64; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3px; opacity: 0; transition: opacity .25s; }
+.scene .avatars:hover .name-tag, .scene .avatars:focus-visible .name-tag { opacity: 1; }
+
+/* Home below the scene */
+#homeMain .home-grid { margin-top: 0; }
+
+@media (max-width: 640px) {
+  .scene-wrap { border-radius: 22px; margin: 0 -4px 18px; }
+  .scene-hud { position: static; text-align: center; padding: 18px 12px 4px; background: var(--sky1); }
+  .scene-hud .counter { align-items: center; }
+  .scene-hud .hero-hi, .scene-hud .hero-since { margin-left: 0; }
+  .scene-hud .counter-num { font-size: 72px; }
+  .scene-scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .scene-scroll::-webkit-scrollbar { display: none; }
+  .scene { width: 900px; max-width: none; }
+  .only-phone { display: inline; }
+  .scene-help { bottom: 10px; right: 50%; transform: translateX(50%); white-space: nowrap; }
+  .scene .name-tag { opacity: 1; }
+}
+.scene.t-night .tree .lm-body, .scene.t-night .flower, .scene.t-night .mailbox .lm-body { filter: brightness(.72) saturate(.85); }
+.scene.t-evening .tree .lm-body, .scene.t-evening .flower { filter: brightness(.92); }
