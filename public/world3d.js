@@ -513,6 +513,7 @@ function build() {
   balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
   buildGarden();
+  { const f = tappable(makeBonfire(), 'fire', null); f.position.set(-4.3, 0, -.8); world.add(f); }
   buildIslands();
 
   avatars = tappable(makeAvatars(), 'us', null); world.add(avatars);
@@ -680,6 +681,7 @@ function activate(o, e) {
   if (d.act === 'lamp') { const [x, y] = screenOf(o, 3.2); window.FX?.hearts(x, y, 5, ['✨', '⭐']); return; }
   if (d.act === 'fly') { if (!flight) showFlyMenu(); return; }
   if (d.act === 'globe') { globeBoost = now + 2.5; const [x, y] = screenOf(o, 4.6); window.FX?.hearts(x, y, 6, ['🌍', '✈️', '💕']); return; }
+  if (d.act === 'fire') { fireBoost = now + 2.2; const [x, y] = screenOf(o, 1.4); window.FX?.hearts(x, y, 7, ['🔥', '✨', '🧡']); return; }
   if (d.act === 'fountain') { const [x, y] = screenOf(o, 1.6); window.FX?.hearts(x, y, 6, ['💧', '💙', '✨']); fountainBoost = now + 2; return; }
   if (d.act === 'noPlaces') return handlers.memories?.();
   const go = () => {
@@ -754,7 +756,7 @@ function frame() {
     if (Math.abs(target - o.scale.x) > 1e-4) { o.scale.x += (target - o.scale.x) * .2; o.scale.y = o.scale.z = o.scale.x; }
   }
   updateExtras(dt, t, calm);
-  updateIslands(dt, t, calm); updateGlows(t, calm);
+  updateIslands(dt, t, calm); updateGlows(t, calm); updateFire(dt, t, calm);
   updateCamera(dt);
   renderer.render(scene, camera);
   updateLabels();
@@ -883,7 +885,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
+  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
@@ -1167,6 +1169,7 @@ function setSnowy(on) {
   for (const [green, white] of Object.entries(SNOW_GROUND)) mat(green).color.set(on ? white : green);
   snowy = on;
   if (gardenFlowers) { gardenFlowers.visible = !on; gardenWinter.visible = on; }
+  if (cocoa) cocoa.visible = on;
   if (!on) return;
   const caps = [];
   world.traverse(o => {
@@ -1695,6 +1698,71 @@ function buildGarden() {
     pinsGroup.add(spot);
   });
   pinsGroup.add(gardenFlowers, gardenWinter);
+}
+
+// ---------- bonfire ----------
+let fireFlames = [], fireSparks = [], fireGlow = null, cocoa = null, fireBoost = 0;
+function logBench(len = 1.7) {
+  const b = new THREE.Group();
+  b.add(mesh(cyl(.22, .24, len, 14), '#8a5c3c', { rot: [0, 0, Math.PI / 2], pos: [0, .24, 0] }));
+  [-1, 1].forEach(sd => b.add(mesh(cyl(.2, .2, .03, 14), '#d9b48a', { rot: [0, 0, Math.PI / 2], pos: [sd * len / 2, .24, 0], cast: false })));
+  return b;
+}
+function makeBonfire() {
+  const f = new THREE.Group();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; f.add(mesh(new THREE.DodecahedronGeometry(.2, 0), i % 2 ? '#a49b97' : '#8d8580', { pos: [Math.cos(a) * .72, .12, Math.sin(a) * .72], rot: [i, i * 2, 0], scale: [1, .7, 1] })); }
+  f.add(mesh(cyl(.62, .62, .04, 20), '#3a2a30', { pos: [0, .03, 0], cast: false }));
+  [0, 1.1, 2.2].forEach(r => f.add(mesh(cyl(.07, .08, .95, 8), '#6b4a3a', { pos: [0, .16, 0], rot: [0, r, Math.PI / 2 - .25] })));
+  fireFlames = [];
+  [[0, .95, 0, '#ffd36b', '#ff7a2a', .26, .9], [.13, .7, .08, '#ffb347', '#ff5a1f', .18, .65], [-.12, .7, -.06, '#ffb347', '#ff5a1f', .17, .6], [0, .55, .14, '#fff0b0', '#ffc44d', .12, .4]].forEach(([x, h, z, c, e, r, hh], i) => {
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 10), new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 1.8, transparent: true, opacity: .92 }));
+    fl.position.set(x, .2 + hh / 2, z); fl.userData = { h: hh, base: .2 + hh / 2, seed: i * 1.9 }; f.add(fl); fireFlames.push(fl);
+  });
+  fireSparks = [];
+  for (let i = 0; i < 9; i++) {
+    const sp = new THREE.Mesh(sph(.035, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffcf6b', transparent: true }));
+    sp.userData.phase = i / 9; f.add(sp); fireSparks.push(sp);
+  }
+  fireGlow = glow(f, [0, .9, 0], { color: '#ff8a3a', max: 12, dist: 11, flicker: .35, bulb: false, halo: 3 });
+  // two log benches around it and marshmallows on sticks
+  [[0, 1.75, 0], [1.6, -.7, -1.15]].forEach(([x, z, r]) => { const b = logBench(); b.position.set(x, 0, z); b.rotation.y = r; f.add(b); });
+  [[-.55, .95, -.6], [.6, .9, .55]].forEach(([x, z, r]) => {
+    const st = new THREE.Group(); st.position.set(x, .3, z); st.rotation.set(-.75, r, 0);
+    st.add(mesh(cyl(.012, .015, 1.1, 5), '#8a5c3c', { pos: [0, .55, 0], cast: false }), mesh(cyl(.07, .07, .1, 10), '#fff6ea', { pos: [0, 1.08, 0], cast: false }));
+    f.add(st);
+  });
+  // December: a pot of hot cocoa warming by the fire
+  cocoa = new THREE.Group(); cocoa.position.set(-.95, 0, .35); cocoa.visible = false;
+  cocoa.add(mesh(cyl(.2, .17, .3, 16), '#5b5566', { pos: [0, .15, 0] }), mesh(cyl(.18, .18, .02, 16), '#6b3f2a', { pos: [0, .29, 0], cast: false }));
+  cocoa.add(mesh(new THREE.TorusGeometry(.12, .02, 6, 12, Math.PI), '#4a4555', { pos: [0, .32, 0], rot: [0, Math.PI / 2, 0], cast: false }));
+  [[.32, .08], [.3, -.2]].forEach(([x, z]) => cocoa.add(mesh(cyl(.07, .06, .15, 12), '#d6546f', { pos: [x, .08, z] }), mesh(cyl(.06, .06, .01, 12), '#6b3f2a', { pos: [x, .155, z], cast: false })));
+  const steam = [];
+  for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(sph(.06, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: .5 })); st.userData.phase = i / 3; cocoa.add(st); steam.push(st); }
+  cocoa.userData.steam = steam;
+  f.add(cocoa);
+  return f;
+}
+function updateFire(dt, t, calm) {
+  if (!fireFlames.length) return;
+  const n = nightLevel(), boost = t < fireBoost ? 1.6 : 1, size = (.75 + .35 * n) * boost;
+  fireFlames.forEach(fl => {
+    const d = fl.userData, w = calm ? 1 : 1 + .18 * Math.sin(t * 11 + d.seed) * Math.sin(t * 7.3 + d.seed);
+    fl.scale.set(size * (2 - w) * .9, size * w, size * (2 - w) * .9);
+    fl.position.y = .2 + d.h * fl.scale.y / 2;
+    if (!calm) fl.rotation.y = t * (1 + d.seed * .2);
+  });
+  if (fireGlow && n) fireGlow.light.intensity *= boost;
+  fireSparks.forEach(sp => {
+    if (calm) { sp.visible = false; return; }
+    const k = (t * (.45 * boost) + sp.userData.phase) % 1, a = sp.userData.phase * 40;
+    sp.visible = true;
+    sp.position.set(Math.sin(a + t) * .25 * k, .6 + k * (2.2 + n), Math.cos(a + t * .7) * .25 * k);
+    sp.material.opacity = (1 - k) * (.5 + .5 * n);
+  });
+  if (cocoa?.visible && !calm) cocoa.userData.steam.forEach(st => {
+    const k = (t * .35 + st.userData.phase) % 1;
+    st.position.set(Math.sin(k * 6) * .05, .35 + k * .7, 0); st.scale.setScalar(.6 + k * 1.2); st.material.opacity = .5 * (1 - k);
+  });
 }
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
