@@ -131,7 +131,7 @@ ${flowers}
       <g class="pet nailong" data-pet="nailong">
         <rect x="16" y="-62" width="38" height="44" fill="transparent"/>
         <path d="M45 -27 q7 -2 8 -8 q-5 1 -8 3z" fill="#f2c531"/>
-        <path d="M24.5 -24 Q22.5 -38 25 -47 Q27.5 -60 35 -60.5 Q43 -60 45.5 -48 Q48 -37 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
+        <path d="M24.5 -24 Q22.6 -36 24.2 -45 C 23 -62.5 47 -62.5 45.8 -45 Q47.6 -36 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
         <ellipse cx="34" cy="-32" rx="6.2" ry="6.8" fill="#fbf0d2"/>
         <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
         <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
