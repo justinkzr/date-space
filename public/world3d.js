@@ -6,7 +6,7 @@ const TOD = {
   morning: { top: '#ffc4ad', bottom: '#fff3e4', sun: '#ffe2b8', sunI: 2.6, hemiSky: '#ffe9dc', hemiGround: '#b5d9a8', hemiI: 1.7, sunPos: [-22, 14, 10], fog: '#fde6d8' },
   day:     { top: '#8fc8f2', bottom: '#e9f6ff', sun: '#fff6e0', sunI: 2.9, hemiSky: '#eef6ff', hemiGround: '#b8dcaa', hemiI: 1.75, sunPos: [10, 26, 12], fog: '#e3f1fb' },
   evening: { top: '#8a74c4', bottom: '#f7b9a8', sun: '#ffb48a', sunI: 2.5, hemiSky: '#f3d4ee', hemiGround: '#b3c9a6', hemiI: 1.65, sunPos: [22, 13, 10], fog: '#e8b7b6' },
-  night:   { top: '#18215a', bottom: '#4a5596', sun: '#cfd8ff', sunI: 1.7, hemiSky: '#a4b1f0', hemiGround: '#566f74', hemiI: 1.55, sunPos: [16, 22, 14], fog: '#3a4583' },
+  night:   { top: '#0b1233', bottom: '#2d376f', sun: '#b9c6ff', sunI: .7, hemiSky: '#6c7bc8', hemiGround: '#2c4446', hemiI: .95, sunPos: [16, 22, -14], fog: '#262f62' },
 };
 
 let renderer, scene, camera, container, labelLayer, raf = 0, clock, handlers = {}, names = ['Me', 'You'];
@@ -477,6 +477,7 @@ function facing(obj, t, dir = 1) {
 }
 
 function build() {
+  glows.length = 0; building = 'home';
   world = new THREE.Group(); scene.add(world);
   world.add(makeIsland());
   road = makeRoad(); world.add(road);
@@ -488,6 +489,10 @@ function build() {
   const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(8.2, 0, -4.6); house.rotation.y = -.35; world.add(house);
   const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(4.5, 0, -4.3); post.rotation.y = .1; world.add(post);
   refs = { tree, lamp, clk, mb, house, post };
+  building = 'home';
+  [[.04, -1], [.72, 1]].forEach(([t, side]) => { const l = streetLamp(); placeOnRoad(l, t, side, 1.45); world.add(l); });
+  { const porch = glow(house, [0, 2.45, 2.0], { color: '#ffc979', max: 7, dist: 7 }); porch.bulb.scale.setScalar(.6); }
+  [[-11.4, -1.6], [-1.6, 9.9], [11.2, 2.2]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
   extras = new THREE.Group(); world.add(extras);
   balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
@@ -535,7 +540,8 @@ function applyTod() {
     const col = night ? '#5b66a3' : tod === 'evening' ? '#f8dbe3' : '#ffffff';
     m.material.color.set(col); m.material.emissive.set(col); m.material.emissiveIntensity = night ? .25 : .55;
   }));
-  renderer.toneMappingExposure = night ? 1.12 : 1;
+  renderer.toneMappingExposure = night ? 1.05 : 1;
+  applyGlows();
 }
 
 // ---------- labels (HTML pills that follow 3D points) ----------
@@ -731,7 +737,7 @@ function frame() {
     if (Math.abs(target - o.scale.x) > 1e-4) { o.scale.x += (target - o.scale.x) * .2; o.scale.y = o.scale.z = o.scale.x; }
   }
   updateExtras(dt, t, calm);
-  updateIslands(dt, t, calm);
+  updateIslands(dt, t, calm); updateGlows(t, calm);
   updateCamera(dt);
   renderer.render(scene, camera);
   updateLabels();
@@ -1200,7 +1206,7 @@ const ISLANDS = {
 };
 let building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
 const dock = new THREE.Vector3(-4, 10, -6);
-let galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
+let globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
 const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(-4, 10, -6) : new THREE.Vector3(-5.5, 9, -2.5));
 const spawnFor = k => ISLANDS[k].c.clone().add(k === 'memory' ? new THREE.Vector3(0, .05, 6.4) : new THREE.Vector3(2.2, .05, 6));
 
@@ -1275,7 +1281,7 @@ function buildMemoryLane() {
   lampsPos.forEach(([x, z]) => {
     const l = new THREE.Group(); l.position.set(x, 0, z);
     l.add(mesh(cyl(.07, .1, 2.6, 8), '#5b5566', { pos: [0, 1.3, 0] }));
-    l.add(new THREE.Mesh(sph(.18, 12, 10), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd77a', emissiveIntensity: 1 }))); l.children[1].position.y = 2.7;
+    glow(l, [0, 2.7, 0], { max: 7, dist: 8 });
     g.add(l);
   });
   [[-3.2, 3.2, .8], [3.2, 3.2, -.8]].forEach(([x, z, ry]) => {
@@ -1288,6 +1294,7 @@ function buildMemoryLane() {
     const a = Math.PI * .5 + (i - 1.5) * .5, x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1 - 6.6;
     void x; void z;
   }
+  glow(g, [0, 1.1, 0], { color: '#ffb3c8', max: 6, dist: 7, bulb: false });
   galleryFrames = new THREE.Group(); g.add(galleryFrames);
   return g;
 }
@@ -1376,7 +1383,8 @@ function buildTravel() {
   g.add(ped);
   const tilt = new THREE.Group(); tilt.position.set(0, 4.6, 0); tilt.rotation.z = .41; g.add(tilt);
   globeSpin = tappable(new THREE.Group(), 'globe', null);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(3.1, 64, 48), new THREE.MeshStandardMaterial({ map: globeTexture(), roughness: .55 }));
+  const gt = globeTexture(); globeMat = new THREE.MeshStandardMaterial({ map: gt, emissiveMap: gt, roughness: .55 });
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(3.1, 64, 48), globeMat);
   globe.castShadow = true; globeSpin.add(globe);
   globePins = new THREE.Group(); globeSpin.add(globePins);
   globeSpin.rotation.y = -2.2; // start with Asia facing you
@@ -1386,6 +1394,7 @@ function buildTravel() {
   const pl = new THREE.Group(); pl.position.set(4.3, 0, 0);
   pl.add(mesh(cap(.12, .5), '#ffffff', { rot: [Math.PI / 2, 0, 0] }), mesh(box(.9, .04, .22), '#d6546f', { pos: [0, 0, 0] }), mesh(box(.32, .04, .12), '#d6546f', { pos: [0, 0, -.34] }), mesh(box(.04, .2, .12), '#d6546f', { pos: [0, .1, -.34] }));
   pl.rotation.y = Math.PI; travelPlane.add(pl); travelPlane.position.set(0, 4.6, 0); travelPlane.rotation.z = .25; g.add(travelPlane);
+  [[-2.2, 6.6], [-7.4, 1.4], [6.4, 4.6]].forEach(([x, z]) => { const t = tikiTorch(); t.position.set(x, 0, z); g.add(t); });
   // suitcases
   const cases = new THREE.Group(); cases.position.set(4.6, 0, 3.6); cases.rotation.y = -.5;
   cases.add(mesh(rbox(1.2, .8, .45, .08), '#d6546f', { pos: [0, .4, 0] }), mesh(rbox(.9, .6, .4, .07), '#8fd3f4', { pos: [.05, 1.1, 0] }), mesh(rbox(.6, .45, .35, .06), '#f9d48a', { pos: [0, 1.62, 0] }));
@@ -1483,7 +1492,7 @@ function land() {
   else { avatars.position.copy(spawnFor(dest)); avatars.rotation.set(0, 0, 0); }
   hopAt = clock.elapsedTime;
   if (flyBtn) flyBtn.textContent = dest === 'home' ? '🎈 Take a ride' : '🎈 Fly somewhere';
-  aimSun(); fit(); cam.goal.copy(cam.home);
+  aimSun(); applyGlows(); fit(); cam.goal.copy(cam.home);
   const [x, y] = screenOf(avatars, 2.4); window.FX?.hearts(x, y, 10, ['💕', '✨', '🎈']);
 }
 function updateIslands(dt, t, calm) {
@@ -1508,6 +1517,61 @@ function updateIslands(dt, t, calm) {
       const ph = (t * .9 * boost + d.userData.drop / 10) % 1, a = d.userData.drop / 10 * Math.PI * 2;
       d.position.set(Math.cos(a) * (.2 + ph * 1.2 * boost), 2.1 + Math.sin(ph * Math.PI) * .9 * boost - ph * 1.2, Math.sin(a) * (.2 + ph * 1.2 * boost));
     });
+  }
+}
+
+// ---------- night lights (each island lights up after dark) ----------
+const glows = [];
+function glow(parent, pos, { color = '#ffd98a', max = 8, dist = 8, flicker = 0, bulb = true } = {}) {
+  const light = new THREE.PointLight(color, 0, dist, 1.6); light.position.set(...pos); parent.add(light);
+  let b = null;
+  if (bulb) { b = mesh(sph(.18, 14, 10), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: color, emissiveIntensity: .3 }), { pos, cast: false }); parent.add(b); }
+  const g = { light, bulb: b, max, flicker, island: building, seed: glows.length * 1.7 };
+  glows.push(g); return g;
+}
+function streetLamp() {
+  const l = new THREE.Group();
+  l.add(mesh(cyl(.08, .11, 2.8, 10), '#5b5566', { pos: [0, 1.4, 0] }), mesh(cyl(.22, .27, .12, 12), '#5b5566', { pos: [0, .06, 0] }));
+  l.add(mesh(new THREE.ConeGeometry(.32, .28, 6), '#4a4555', { pos: [0, 3.12, 0] }));
+  glow(l, [0, 2.88, 0]);
+  return l;
+}
+function gardenLantern() {
+  const g = new THREE.Group();
+  g.add(mesh(cyl(.05, .06, 1.1, 8), '#4a4555', { pos: [0, .55, 0] }));
+  g.add(mesh(rbox(.42, .08, .42, .03), '#4a4555', { pos: [0, 1.62, 0] }), mesh(rbox(.36, .06, .36, .02), '#4a4555', { pos: [0, 1.12, 0] }));
+  g.add(new THREE.Mesh(box(.3, .42, .3), new THREE.MeshStandardMaterial({ color: '#fff1d0', transparent: true, opacity: .45, roughness: .2 })));
+  g.children[3].position.y = 1.37;
+  const k = glow(g, [0, 1.37, 0], { color: '#ffb35c', max: 6, dist: 6.5, flicker: .25 }); k.bulb.scale.setScalar(.8);
+  return g;
+}
+function tikiTorch() {
+  const t = new THREE.Group();
+  t.add(mesh(cyl(.07, .09, 2, 8), '#8a5c3c', { pos: [0, 1, 0] }), mesh(cyl(.17, .12, .35, 10), '#6b4a3a', { pos: [0, 2.12, 0] }));
+  const flame = mesh(new THREE.ConeGeometry(.13, .42, 10), new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#ff8a2a', emissiveIntensity: 1.6 }), { pos: [0, 2.5, 0], cast: false });
+  t.add(flame);
+  const k = glow(t, [0, 2.55, 0], { color: '#ff9a45', max: 7, dist: 7.5, flicker: .5, bulb: false }); k.flame = flame;
+  return t;
+}
+function nightLevel() { return tod === 'night' ? 1 : tod === 'evening' ? .4 : 0; }
+function applyGlows() {
+  const n = nightLevel();
+  for (const g of glows) {
+    g.light.visible = n > 0 && g.island === island;
+    g.light.intensity = g.max * n;
+    if (g.bulb) g.bulb.material.emissiveIntensity = .3 + n * 1.9;
+    if (g.flame) g.flame.visible = true;
+  }
+  if (globeMat) { globeMat.emissive.set(n ? '#fff4d6' : '#000'); globeMat.emissiveIntensity = n * .35; }
+}
+function updateGlows(t, calm) {
+  if (calm) return;
+  const n = nightLevel(); if (!n) return;
+  for (const g of glows) {
+    if (!g.flicker || g.island !== island) continue;
+    const f = 1 - g.flicker * (.5 + .5 * Math.sin(t * 9 + g.seed) * Math.sin(t * 5.3 + g.seed * 2));
+    g.light.intensity = g.max * n * f;
+    if (g.flame) g.flame.scale.set(1, .85 + .3 * f, 1);
   }
 }
 
