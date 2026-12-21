@@ -486,6 +486,9 @@ function build() {
   const clk = tappable(makeClock(), 'calendar', 'Our plans', { stop: STOPS.clock }); clk.position.set(-1.2, .9, -5.3); clk.rotation.y = .15; world.add(clk);
   const mb = tappable(makeMailbox(), 'ideas', 'Date ideas', { stop: STOPS.ideas }); placeOnRoad(mb, STOPS.ideas - .015, -1, 1.5); mb.rotation.y = -.5; world.add(mb);
   const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(8.2, 0, -4.6); house.rotation.y = -.35; world.add(house);
+  const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(3.2, 0, -2.1); post.rotation.y = .15; world.add(post);
+  refs = { tree, lamp, clk, mb, house, post };
+  extras = new THREE.Group(); world.add(extras);
   balloon = makeBalloon(); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
 
@@ -543,8 +546,9 @@ function makeLabels() {
     el.type = 'button'; el.className = 'w3-label'; el.textContent = o.userData.label;
     el.addEventListener('click', e => { e.stopPropagation(); activate(o); });
     labelLayer.append(el);
-    const h = o.userData.act === 'memories' ? 5.6 : o.userData.act === 'calendar' ? 6.6 : 3;
+    const h = o.userData.act === 'memories' ? 5.6 : o.userData.act === 'calendar' ? 6.6 : o.userData.act === 'notes' ? 3.4 : 3;
     labels.push({ el, obj: o, h });
+    if (o.userData.act === 'notes') notesLabel = el;
   }
 }
 const _v = new THREE.Vector3();
@@ -713,6 +717,7 @@ function frame() {
     const target = (o === hovered && o.userData.label ? 1.05 : 1) * o.userData.base;
     if (Math.abs(target - o.scale.x) > 1e-4) { o.scale.x += (target - o.scale.x) * .2; o.scale.y = o.scale.z = o.scale.x; }
   }
+  updateExtras(dt, t, calm);
   updateCamera(dt);
   renderer.render(scene, camera);
   updateLabels();
@@ -746,7 +751,7 @@ function mount(el, opts = {}) {
   scene.add(lights.sun);
   clock = new THREE.Clock();
 
-  build(); applyTod(); makeLabels(); fit();
+  build(); applyTod(); makeLabels(); applyExtras(); setNotes(unread); fit();
   if (container.clientHeight > container.clientWidth) cam.theta = cam.tt = .85; // phone: look along the road
   cam.r = cam.tr * 1.35; // little fly-in
   const el2 = renderer.domElement;
@@ -767,7 +772,7 @@ function unmount() {
     scene.traverse(o => { o.geometry?.dispose?.(); });
     Object.keys(mats).forEach(k => { mats[k].dispose(); delete mats[k]; });
   }
-  renderer = null;
+  renderer = null; extras = null; refs = {}; notesLabel = null; envelope = null; extrasKey = ''; seasonal = [];
 }
 function fit() {
   if (!renderer || !container) return;
@@ -776,7 +781,7 @@ function fit() {
   const portrait = h > w; cam.home.set(portrait ? 1 : 0, 1, portrait ? -1.1 : 0); cam.goal.copy(cam.home);
   const d = fitDistance(); cam.tr = d; cam.maxR = d * 1.5; cam.minR = Math.min(14, d * .6);
 }
-function setTime(t) { if (t === tod || !renderer) return; tod = t; applyTod(); }
+function setTime(t) { if (t === tod || !renderer) return; tod = t; applyTod(); extrasKey = ''; applyExtras(); }
 function setIdeasCount(n) { ideasCount = n; }
 function setAlbums(albums, coverUrl) {
   if (!pinsGroup) return;
@@ -793,10 +798,309 @@ function setAlbums(albums, coverUrl) {
     tappable(p, a ? 'album' : 'newAlbum', null, { id: a?.id, stop: t });
     pinsGroup.add(p);
   });
+  extrasKey = ''; applyExtras();
 }
 function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported };
+// =====================================================================
+//  Love notes postbox, an island that grows with you, and seasonal bits
+// =====================================================================
+let refs = {}, extras, notesLabel = null, unread = 0, envelope = null;
+let growth = { done: 0, albums: 0, days: 0 }, season = {}, extrasKey = '';
+let fx = { snow: null, confetti: null, hearts: [], fireworks: [], nextFirework: 0, lights: [], bugs: [] };
+
+function makePostbox() {
+  const p = new THREE.Group(), PINK = '#e8728a';
+  p.add(mesh(cyl(.45, .5, 1.7, 24), PINK, { pos: [0, .85, 0] }));
+  p.add(mesh(new THREE.SphereGeometry(.47, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), PINK, { pos: [0, 1.7, 0] }));
+  p.add(mesh(cyl(.55, .55, .14, 24), '#c95670', { pos: [0, .07, 0] }));
+  p.add(mesh(cyl(.5, .5, .1, 24), '#c95670', { pos: [0, 1.68, 0] }));
+  p.add(mesh(rbox(.46, .07, .08, .03), '#3a2a30', { pos: [0, 1.38, .46], cast: false }));
+  const hs = new THREE.Shape(); hs.moveTo(0, -.18); hs.bezierCurveTo(-.36, .07, -.18, .32, 0, .14); hs.bezierCurveTo(.18, .32, .36, .07, 0, -.18);
+  p.add(mesh(new THREE.ExtrudeGeometry(hs, { depth: .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2 }), '#fff4f6', { pos: [0, .95, .47], cast: false }));
+  envelope = new THREE.Group(); envelope.position.set(0, 2.3, .55);
+  envelope.add(mesh(rbox(.62, .42, .06, .03), '#fffdf6'));
+  const flap = new THREE.Shape(); flap.moveTo(-.29, .19); flap.lineTo(0, -.03); flap.lineTo(.29, .19); flap.lineTo(-.29, .19);
+  envelope.add(mesh(new THREE.ShapeGeometry(flap), '#f3e6d6', { pos: [0, 0, .04], cast: false }));
+  envelope.add(mesh(sph(.06, 10, 8), '#d6546f', { pos: [0, .02, .06], scale: [1, 1, .4], cast: false }));
+  envelope.visible = false; p.add(envelope);
+  p.scale.setScalar(.95);
+  return p;
+}
+function setNotes(n) {
+  const was = unread; unread = n;
+  if (envelope) envelope.visible = n > 0;
+  if (notesLabel) notesLabel.textContent = n ? `Love notes 💌 ${n}` : 'Love notes';
+  if (n > was && refs.post && clock) { const [x, y] = screenOf(refs.post, 2.8); window.FX?.hearts(x, y, 8, ['💌', '💕']); }
+}
+
+// ---------- the island grows ----------
+// one flower per date done, one little tree per album, and a new surprise every 100 days.
+const MILESTONES = [
+  [100, 'bench', 'a bench under the tree'], [200, 'pond', 'a little pond'], [300, 'bugs', 'butterflies (fireflies at night)'],
+  [400, 'picnic', 'a picnic blanket'], [500, 'arch', 'a flower arch over the road'], [600, 'swingbench', 'a garden swing'],
+];
+function freeSpot(i, rMin, rMax, keep) {
+  for (let tries = 0; tries < 40; tries++) {
+    const a = (i + tries * 7) * 2.39996 + 1.1, r = rMin + ((i * 37 + tries * 13) % 100) / 100 * (rMax - rMin);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (roadDist(x, z) < 1.9) continue;
+    if (keep.some(([kx, kz, kr]) => Math.hypot(kx - x, kz - z) < kr)) continue;
+    return [x, z];
+  }
+  return null;
+}
+function keepOut() {
+  const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [3.2, -2.1, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
+  if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
+  if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
+  for (const p of pinsGroup?.children || []) k.push([p.position.x, p.position.z, 1.1]);
+  return k;
+}
+function makeTulip(color) {
+  const f = new THREE.Group();
+  f.add(mesh(cyl(.03, .035, .7, 6), '#5f9a5a', { pos: [0, .35, 0] }));
+  f.add(mesh(sph(.12, 8, 6), '#6fae62', { scale: [1.6, .3, .7], pos: [.1, .25, 0], rot: [0, 0, .5] }));
+  const cup = mesh(new THREE.SphereGeometry(.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * .62), color, { pos: [0, .8, 0], rot: [Math.PI, 0, 0], mat: { side: THREE.DoubleSide } });
+  f.add(cup);
+  for (let k = 0; k < 3; k++) f.add(mesh(new THREE.ConeGeometry(.08, .2, 6), color, { pos: [Math.cos(k * 2.1) * .1, .9, Math.sin(k * 2.1) * .1] }));
+  return f;
+}
+function makeSmallTree(i) {
+  const t = new THREE.Group(), h = 1.3 + (i % 3) * .3;
+  t.add(mesh(cyl(.12, .17, h, 8), '#8a5c3c', { pos: [0, h / 2, 0] }));
+  const leaf = ['#8fca7d', '#7dbb6c', '#9ad18a'][i % 3];
+  t.add(mesh(new THREE.IcosahedronGeometry(.85, 1), leaf, { pos: [0, h + .5, 0], mat: { flatShading: true } }));
+  t.add(mesh(new THREE.IcosahedronGeometry(.55, 1), leaf, { pos: [.45, h + .2, .15], mat: { flatShading: true } }));
+  if (i % 2) for (let k = 0; k < 5; k++) t.add(mesh(sph(.07, 6, 5), '#f6a5b5', { pos: [Math.cos(k * 1.3) * .8, h + .4 + (k % 3) * .2, Math.sin(k * 1.3) * .8], cast: false }));
+  t.scale.setScalar(.9 + (i % 4) * .08);
+  return t;
+}
+function buildMilestone(kind) {
+  const g = new THREE.Group(), WOOD = '#b07a52';
+  if (kind === 'bench') {
+    g.add(mesh(rbox(1.6, .1, .5, .04), WOOD, { pos: [0, .5, 0] }), mesh(rbox(1.6, .4, .08, .03), WOOD, { pos: [0, .82, -.22] }));
+    [[-.65, .18], [.65, .18], [-.65, -.18], [.65, -.18]].forEach(([x, z]) => g.add(mesh(box(.08, .5, .08), '#6b4a3a', { pos: [x, .25, z] })));
+    g.position.set(-6.4, 0, -2.6); g.rotation.y = .5;
+  } else if (kind === 'pond') {
+    g.add(mesh(cyl(1.7, 1.7, .06, 32), '#8cc8e8', { pos: [0, .04, 0], cast: false, receive: true, mat: { roughness: .2 } }));
+    g.add(mesh(new THREE.TorusGeometry(1.75, .16, 8, 32), '#c9c2b6', { rot: [Math.PI / 2, 0, 0], pos: [0, .06, 0], cast: false }));
+    [[.6, .3], [-.5, -.5], [-.2, .7]].forEach(([x, z], k) => {
+      g.add(mesh(new THREE.CircleGeometry(.28, 16, .3, Math.PI * 1.8), '#6fae62', { rot: [-Math.PI / 2, 0, k], pos: [x, .08, z], cast: false }));
+      if (k === 0) g.add(mesh(sph(.1, 10, 8), '#f6a5b5', { pos: [x, .14, z] }));
+    });
+    g.position.set(-4.2, 0, 8.7);
+  } else if (kind === 'picnic') {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#fff' : '#e8728a'; x.fillRect(i * 8, j * 8, 8, 8); }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter;
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 }));
+    cloth.rotation.x = -Math.PI / 2; cloth.position.y = .05; cloth.receiveShadow = true; g.add(cloth);
+    g.add(mesh(rbox(.6, .35, .4, .06), '#c58a52', { pos: [.4, .25, -.2] }));
+    g.add(mesh(new THREE.TorusGeometry(.22, .03, 6, 16, Math.PI), '#9a6a3c', { pos: [.4, .42, -.2] }));
+    g.add(mesh(cyl(.07, .07, .32, 10), '#d6546f', { pos: [-.5, .2, .2] }), mesh(sph(.12, 10, 8), '#f9d48a', { pos: [-.2, .1, -.3] }));
+    g.position.set(2.5, 0, 6.5); g.rotation.y = -.3;
+  } else if (kind === 'arch') {
+    const p0 = curve.getPointAt(.12), tg = curve.getTangentAt(.12);
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.5, .1, 8, 24, Math.PI), mat('#8fca7d')); arch.castShadow = true;
+    g.add(arch);
+    for (let k = 0; k <= 12; k++) {
+      const a = k / 12 * Math.PI;
+      g.add(mesh(sph(.13, 8, 6), ['#f6a5b5', '#fff', '#f9d48a', '#c3a6f0'][k % 4], { pos: [Math.cos(a) * 1.5, Math.sin(a) * 1.5, .08], cast: false }));
+    }
+    g.position.set(p0.x, 0, p0.z); g.rotation.y = Math.atan2(tg.x, tg.z) + Math.PI / 2;
+  } else if (kind === 'swingbench') {
+    [-1, 1].forEach(sd => g.add(mesh(box(.1, 2.2, .1), '#6b4a3a', { pos: [sd * 1, 1.1, 0] })));
+    g.add(mesh(box(2.2, .1, .1), '#6b4a3a', { pos: [0, 2.2, 0] }));
+    [-.6, .6].forEach(x => g.add(mesh(cyl(.02, .02, 1.3, 4), '#6b4a3a', { pos: [x, 1.55, 0] })));
+    g.add(mesh(rbox(1.5, .1, .5, .04), WOOD, { pos: [0, .9, 0] }), mesh(rbox(1.5, .4, .07, .03), WOOD, { pos: [0, 1.15, -.22] }));
+    g.position.set(-3, 0, -1.4); g.rotation.y = .2;
+  }
+  return g;
+}
+
+// ---------- seasons & special days ----------
+function fairyLights(parent, points) {
+  const cols = ['#ff6b6b', '#ffd166', '#6bd47a', '#6bb6ff', '#ff9ad5'];
+  points.forEach((p, i) => {
+    const b = new THREE.Mesh(sph(.075, 8, 6), new THREE.MeshStandardMaterial({ color: cols[i % 5], emissive: cols[i % 5], emissiveIntensity: 1.2 }));
+    b.position.copy(p); b.userData.phase = i * .7; parent.add(b); fx.lights.push(b); seasonal.push(b);
+  });
+}
+function hat(kind) {
+  const h = new THREE.Group();
+  if (kind === 'santa') {
+    h.add(mesh(new THREE.ConeGeometry(.36, .62, 20), '#d63a3a', { pos: [0, .3, 0], rot: [-.25, 0, .15] }));
+    h.add(mesh(new THREE.TorusGeometry(.33, .08, 8, 24), '#ffffff', { rot: [Math.PI / 2, 0, 0] }));
+    h.add(mesh(sph(.09, 10, 8), '#ffffff', { pos: [.05, .58, -.15] }));
+  } else {
+    h.add(mesh(new THREE.ConeGeometry(.24, .55, 20), '#8a7bd1', { pos: [0, .27, 0] }));
+    for (let k = 0; k < 4; k++) h.add(mesh(sph(.04, 6, 5), ['#ffd166', '#ff9ad5', '#6bd47a', '#fff'][k], { pos: [Math.cos(k * 1.6) * .14, .1 + k * .1, Math.sin(k * 1.6) * .14 + .06], cast: false }));
+    h.add(mesh(sph(.08, 10, 8), '#ffd166', { pos: [0, .56, 0] }));
+  }
+  h.position.set(0, .33, -.02);
+  return h;
+}
+function lantern() {
+  const l = new THREE.Group();
+  l.add(mesh(cyl(.01, .01, .5, 4), '#5b3a2a', { pos: [0, .25, 0], cast: false }));
+  l.add(new THREE.Mesh(sph(.24, 16, 12), new THREE.MeshStandardMaterial({ color: '#e0342f', emissive: '#c4231e', emissiveIntensity: .5, roughness: .6 })));
+  l.children[1].scale.set(1, .82, 1);
+  l.add(mesh(cyl(.12, .12, .06, 12), '#e8b13a', { pos: [0, .2, 0] }), mesh(cyl(.12, .12, .06, 12), '#e8b13a', { pos: [0, -.2, 0] }));
+  l.add(mesh(cyl(.015, .03, .26, 6), '#e8b13a', { pos: [0, -.36, 0], cast: false }));
+  return l;
+}
+function balloonBunch() {
+  const g = new THREE.Group(), cols = ['#f6a5b5', '#f9d48a', '#c3a6f0', '#8fd3f4', '#ff8a8a'];
+  cols.forEach((c, k) => {
+    const a = k * 1.25, x = Math.cos(a) * .32, z = Math.sin(a) * .32, y = 2.3 + (k % 2) * .35;
+    g.add(mesh(sph(.3, 16, 12), c, { scale: [1, 1.18, 1], pos: [x, y, z], mat: { roughness: .35 } }));
+    const len = Math.hypot(x, y - .1, z);
+    const str = mesh(cyl(.008, .008, len, 3), '#ffffff', { cast: false });
+    str.position.set(x / 2, (y + .1) / 2, z / 2); str.lookAt(x, y, z); str.rotateX(Math.PI / 2); g.add(str);
+  });
+  return g;
+}
+function particles(n, colors, size, spread) {
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    pos.set([(Math.random() - .5) * spread, Math.random() * 20, (Math.random() - .5) * spread], i * 3);
+    c.set(colors[i % colors.length]); col.set([c.r, c.g, c.b], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, opacity: .95, depthWrite: false }));
+}
+function heartShapeGeo() {
+  const hs = new THREE.Shape(); hs.moveTo(0, -.25); hs.bezierCurveTo(-.5, .1, -.25, .45, 0, .2); hs.bezierCurveTo(.25, .45, .5, .1, 0, -.25);
+  return new THREE.ExtrudeGeometry(hs, { depth: .08, bevelEnabled: true, bevelThickness: .04, bevelSize: .04, bevelSegments: 2 });
+}
+
+// ---------- build / update the extras ----------
+let seasonal = [];
+function applyExtras() {
+  if (!extras || !curve) return;
+  const key = JSON.stringify([growth, season, pinsGroup?.children.length]);
+  if (key === extrasKey) return; extrasKey = key;
+  // clear
+  extras.traverse(o => o.geometry?.dispose?.()); extras.clear();
+  seasonal.forEach(o => o.parent?.remove(o)); seasonal = [];
+  fx = { snow: null, confetti: null, hearts: [], fireworks: [], nextFirework: 0, lights: [], bugs: [] };
+
+  // milestones every 100 days
+  for (const [d, kind] of MILESTONES) if (growth.days >= d && kind !== 'bugs') extras.add(buildMilestone(kind));
+  if (growth.days >= 300) {
+    for (let i = 0; i < 10; i++) {
+      const b = new THREE.Group(), night = tod === 'night';
+      if (night) b.add(new THREE.Mesh(sph(.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3a0' })));
+      else {
+        const wcol = ['#f6a5b5', '#f9d48a', '#c3a6f0', '#8fd3f4'][i % 4];
+        [-1, 1].forEach(sd => { const w = mesh(new THREE.CircleGeometry(.16, 10), wcol, { pos: [sd * .12, 0, 0], mat: { side: THREE.DoubleSide }, cast: false }); w.name = sd < 0 ? 'wl' : 'wr'; b.add(w); });
+      }
+      b.userData = { cx: (Math.random() - .5) * 16, cz: (Math.random() - .5) * 12, r: 1 + Math.random() * 2, sp: .3 + Math.random() * .4, ph: Math.random() * 6, y: .8 + Math.random() * 1.6 };
+      extras.add(b); fx.bugs.push(b);
+    }
+  }
+  // a flower for every date you've done
+  const keep = keepOut(), cols = ['#ff7fa0', '#ffd166', '#c3a6f0', '#ffffff', '#ff9e6b', '#8fd3f4'];
+  for (let i = 0; i < Math.min(growth.done, 40); i++) {
+    const s = freeSpot(i, 5, 11, keep); if (!s) continue;
+    const f = makeTulip(cols[i % cols.length]); f.position.set(s[0], 0, s[1]); f.rotation.y = i; extras.add(f); keep.push([s[0], s[1], .7]);
+  }
+  // a little tree for every album
+  for (let i = 0; i < Math.min(growth.albums, 8); i++) {
+    const s = freeSpot(i + 50, 8.4, 10.8, keep); if (!s) continue;
+    const t = makeSmallTree(i); t.position.set(s[0], 0, s[1]); extras.add(t); keep.push([s[0], s[1], 2]);
+  }
+
+  // seasons
+  const him = avatars.userData.him.userData.head, her = avatars.userData.her.userData.head;
+  if (season.xmas) {
+    fx.snow = particles(900, ['#ffffff'], .12, 34); extras.add(fx.snow);
+    const pts = [];
+    for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(-2.65 + u * 2.65, 2.95 + u * 2.1, 2.12), new THREE.Vector3(u * 2.65, 5.05 - u * 2.1, 2.12)); }
+    fairyLights(refs.house, pts);
+    const tp = []; for (let k = 0; k < 22; k++) { const a = k * .9, y = 3.4 + k * .1; tp.push(new THREE.Vector3(Math.cos(a) * 1.95, y, Math.sin(a) * 1.95)); }
+    fairyLights(refs.tree, tp);
+    [him, her].forEach(h => { const x = hat('santa'); h.add(x); seasonal.push(x); });
+    [['#d63a3a', -1.1, 1.5], ['#6bd47a', -.4, 1.9], ['#6bb6ff', -1.6, 2.2]].forEach(([c, x, z], k) => {
+      const gft = new THREE.Group(); gft.position.set(x, .22, z); gft.rotation.y = k;
+      gft.add(mesh(rbox(.45, .4, .45, .04), c), mesh(box(.47, .41, .08), '#ffd166', { cast: false }), mesh(box(.08, .41, .47), '#ffd166', { cast: false }));
+      refs.tree.add(gft); seasonal.push(gft);
+    });
+  }
+  if (season.newyear) fx.nextFirework = 0.01;
+  if (season.cny) {
+    [[.6, 2.6, .1], [1.1, 2.75, -.1], [-.9, 3.1, .9]].forEach(p => { const l = lantern(); l.position.set(...p); refs.tree.add(l); seasonal.push(l); });
+    [[-1.3, 2.45, 2.15], [1.3, 2.45, 2.15]].forEach(p => { const l = lantern(); l.position.set(...p); refs.house.add(l); seasonal.push(l); });
+    [[-.75, .14, 2.45], [-.55, .14, 2.6], [.75, .14, 2.45]].forEach(p => { const o = mesh(sph(.14, 12, 10), '#f39a2b', { pos: p }); refs.house.add(o); seasonal.push(o); });
+  }
+  if (season.valentine || season.anniv) {
+    const geo = heartShapeGeo();
+    for (let i = 0; i < 16; i++) {
+      const h = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ['#ff7fa0', '#e8728a', '#ffb3c6'][i % 3], roughness: .4, transparent: true }));
+      h.rotation.z = Math.PI; h.scale.setScalar(.6 + (i % 3) * .2);
+      h.userData = { x: (Math.random() - .5) * 18, z: (Math.random() - .5) * 14, y: Math.random() * 10, sp: .6 + Math.random() * .6, ph: Math.random() * 6 };
+      extras.add(h); fx.hearts.push(h);
+    }
+  }
+  if (season.anniv || (season.bday && season.bday.length)) {
+    fx.confetti = particles(500, ['#ff7fa0', '#ffd166', '#6bd47a', '#6bb6ff', '#c3a6f0'], .16, 26); extras.add(fx.confetti);
+    const bb = balloonBunch(); refs.mb.add(bb); seasonal.push(bb);
+    const bb2 = balloonBunch(); bb2.position.set(1.9, 0, 1.4); refs.house.add(bb2); seasonal.push(bb2);
+  }
+  if (season.bday) for (const i of season.bday) {
+    const h = i === 0 ? him : her; if (season.xmas) continue; // the santa hat wins in December
+    const x = hat('party'); h.add(x); seasonal.push(x);
+  }
+}
+function updateExtras(dt, t, calm) {
+  if (envelope?.visible) { envelope.position.y = 2.3 + Math.sin(t * 2.4) * .12; envelope.rotation.y = Math.sin(t * 1.2) * .4; }
+  for (const b of fx.lights) b.material.emissiveIntensity = .5 + (Math.sin(t * 3 + b.userData.phase) * .5 + .5) * 1.4;
+  if (calm) return;
+  const fall = (pts, speed, sway) => {
+    if (!pts) return; const a = pts.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      let y = a.getY(i) - speed * dt * (1 + (i % 5) * .15);
+      if (y < -1) y = 20;
+      a.setY(i, y); if (sway) a.setX(i, a.getX(i) + Math.sin(t * 1.5 + i) * sway * dt);
+    }
+    a.needsUpdate = true;
+  };
+  fall(fx.snow, 1.3, .5); fall(fx.confetti, 2.2, 1.2);
+  for (const h of fx.hearts) {
+    const u = h.userData; u.y += u.sp * dt; if (u.y > 14) u.y = 0;
+    h.position.set(u.x + Math.sin(t + u.ph) * .6, u.y, u.z); h.rotation.y = Math.sin(t * .8 + u.ph) * .8;
+    h.material.opacity = Math.min(1, u.y / 2, (14 - u.y) / 3);
+  }
+  for (const b of fx.bugs) {
+    const u = b.userData, a = t * u.sp + u.ph;
+    b.position.set(u.cx + Math.cos(a) * u.r, u.y + Math.sin(a * 2.3) * .3, u.cz + Math.sin(a) * u.r);
+    b.rotation.y = -a;
+    const wl = b.getObjectByName('wl'), wr = b.getObjectByName('wr'), flap = Math.sin(t * 16 + u.ph) * 1.1;
+    if (wl) { wl.rotation.y = flap; wr.rotation.y = -flap; }
+  }
+  if (fx.nextFirework && t > fx.nextFirework) {
+    fx.nextFirework = t + .9 + Math.random() * 1.2;
+    const n = 90, pos = new Float32Array(n * 3), vel = [], c = ['#ff6b6b', '#ffd166', '#6bd47a', '#6bb6ff', '#ff9ad5'][Math.floor(Math.random() * 5)];
+    const o = [(Math.random() - .5) * 18, 11 + Math.random() * 5, -6 + Math.random() * 6];
+    for (let i = 0; i < n; i++) { pos.set(o, i * 3); const v = new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 2); vel.push(v); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: c, size: .25, transparent: true, depthWrite: false }));
+    p.userData = { vel, born: t }; extras.add(p); fx.fireworks.push(p);
+  }
+  fx.fireworks = fx.fireworks.filter(p => {
+    const age = t - p.userData.born, a = p.geometry.attributes.position;
+    if (age > 2.2) { extras.remove(p); p.geometry.dispose(); p.material.dispose(); return false; }
+    p.userData.vel.forEach((v, i) => { v.y -= 3 * dt; v.multiplyScalar(.985); a.setXYZ(i, a.getX(i) + v.x * dt, a.getY(i) + v.y * dt, a.getZ(i) + v.z * dt); });
+    a.needsUpdate = true; p.material.opacity = 1 - age / 2.2;
+    return true;
+  });
+}
+function setGrowth(g) { growth = { ...growth, ...g }; applyExtras(); }
+function setSeason(sn) { season = sn || {}; applyExtras(); }
+
+window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;

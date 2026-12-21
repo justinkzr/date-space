@@ -107,9 +107,10 @@ async function start() {
 }
 
 async function refresh() {
-  const [ideas, events, memories, albums, settings] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories'), api('/api/albums'), api('/api/settings')]);
-  S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums; S.settings = settings;
+  const [ideas, events, memories, albums, settings, notes] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories'), api('/api/albums'), api('/api/settings'), api('/api/notes').catch(() => S.notes || [])]);
+  S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums; S.settings = settings; S.notes = notes;
   render();
+  renderNotesBadge();
 }
 
 function render() {
@@ -601,9 +602,18 @@ function renderHome(animate = false) {
   let msg = '';
   if (iso(t) !== since && t.getDate() === s.getDate() && months > 0)
     msg = months % 12 === 0 ? `Happy ${months / 12}-year anniversary! 🎉` : `Happy ${months}-month anniversary! 💕`;
-  else if (days % 100 === 0) msg = `Day ${days.toLocaleString()}! That's a milestone 🎉`;
+  else if (days % 100 === 0) msg = `Day ${days.toLocaleString()}! Something new just appeared on our island 🌱`;
+  const sn = seasonNow();
+  if (sn.bday?.length) msg = `Happy birthday, ${sn.bday.map(i => S.config.names[i]).join(' & ')}! 🎂`;
+  else if (!msg && sn.xmasDay) msg = 'Merry Christmas! 🎄';
+  else if (!msg && sn.newyear) msg = 'Happy New Year! 🎆';
+  else if (!msg && sn.cnyDay) msg = 'Happy Lunar New Year! 🧧';
+  else if (!msg && sn.valentineDay) msg = "Happy Valentine's Day! 💘";
   $('#anniv').textContent = msg;
   $('#anniv').hidden = !msg;
+  const next = Math.ceil(days / 100) * 100 === days ? days + 100 : Math.ceil(days / 100) * 100, left = next - days;
+  $('#growHint').textContent = `🌱 Something new grows on our island in ${left} day${left === 1 ? '' : 's'}`;
+  $('#growHint').hidden = !active3d() && view !== '3d';
 
   updateScene();
 }
@@ -629,6 +639,7 @@ function sceneHandlers() {
       calendar: () => setTab('calendar'),
       newAlbum: () => memoryModal(),
       album: id => { setTab('memories'); openAlbum(id); },
+      notes: () => notesModal(),
   };
 }
 let mounting = null;
@@ -640,6 +651,7 @@ function mountScene() {
   $('#viewToggle').textContent = is3d ? '🖼️ 2D view' : '🧊 3D view';
   $('#helpText').textContent = is3d ? 'Drag to spin · tap around our little world ✨' : 'Tap around our little world ✨';
   $('#helpPhone').hidden = is3d;
+  $('#growHint').hidden = !is3d;
   if (is3d) {
     mounting = (W3 ? Promise.resolve(W3) : import('./world3d.js').then(m => (W3 = m.default)))
       .then(w => { w.mount($('#world3d'), { names: S.config.names, handlers: sceneHandlers(), tod: sceneTod }); mounting = null; updateScene(); })
@@ -662,6 +674,12 @@ function updateScene() {
   const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id]));
   if (key !== sceneKey) { sceneKey = key; V.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
   V.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
+  if (V === W3) {
+    const since = S.settings.together_since;
+    W3.setGrowth({ done: S.ideas.filter(i => i.status === 'done').length, albums: S.albums.length, days: since ? daysTogether(since) : 0 });
+    W3.setSeason(seasonNow());
+    W3.setNotes(unreadNotes().length);
+  }
 }
 $('#viewToggle').onclick = () => {
   view = view === '3d' ? '2d' : '3d'; localStorage.setItem('ds-view', view);
@@ -735,6 +753,86 @@ $('#sinceEdit').onclick = () => {
       el('button', { class: 'btn primary', type: 'submit' }, 'Save')))));
 };
 
+// ---------- seasons & special days ----------
+const CNY = { 2026: '2026-02-17', 2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13', 2030: '2030-02-03', 2031: '2031-01-23', 2032: '2032-02-11' };
+const sameMD = (a, b) => a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+function seasonNow(t = new Date()) {
+  const m = t.getMonth() + 1, d = t.getDate(), out = {};
+  if (m === 12) { out.xmas = true; out.xmasDay = d === 24 || d === 25; }
+  if ((m === 12 && d === 31) || (m === 1 && d <= 2)) out.newyear = true;
+  for (const y of [t.getFullYear(), t.getFullYear() - 1]) {
+    if (!CNY[y]) continue;
+    const diff = Math.round((parseISO(iso(t)) - parseISO(CNY[y])) / 864e5);
+    if (diff >= -3 && diff <= 14) { out.cny = true; out.cnyDay = diff === 0; }
+  }
+  if (m === 2 && d >= 13 && d <= 15) { out.valentine = true; out.valentineDay = d === 14; }
+  const since = S.settings.together_since;
+  if (since && sameMD(parseISO(since), t) && iso(t) !== since) out.anniv = true;
+  const b = [0, 1].filter(i => S.settings['bday_' + i] && sameMD(parseISO(S.settings['bday_' + i]), t));
+  if (b.length) out.bday = b;
+  return out;
+}
+
+// ---------- love notes ----------
+const unreadNotes = () => (S.notes || []).filter(n => n.to_name === S.me && !n.read_at);
+const otherName = () => (S.config.names || []).find(n => n !== S.me) || 'you';
+let lastUnread = null;
+function renderNotesBadge() {
+  const n = unreadNotes().length, b = $('#notesBadge');
+  b.hidden = !n; b.textContent = n;
+  $('#notesBtn').classList.toggle('has-mail', n > 0);
+  if (lastUnread !== null && n > lastUnread) toast(`💌 New love note from ${otherName()}`);
+  lastUnread = n;
+  if (active3d()) W3.setNotes(n);
+}
+const ago = s => {
+  const t = new Date(s.replace(' ', 'T') + 'Z'), mins = Math.round((Date.now() - t) / 6e4);
+  if (mins < 1) return 'just now'; if (mins < 60) return `${mins} min ago`;
+  const h = Math.round(mins / 60); if (h < 24) return `${h} hr${h > 1 ? 's' : ''} ago`;
+  return t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: t.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+};
+function notesModal() {
+  const fresh = new Set(unreadNotes().map(n => n.id));
+  const text = el('textarea', { rows: 3, maxlength: 1000, placeholder: `Write something sweet for ${otherName()}…`, required: true });
+  const list = el('div', { class: 'notes-list' });
+  const draw = () => {
+    list.replaceChildren(...(S.notes.length ? S.notes.map(n => {
+      const mine = n.from_name === S.me;
+      return el('div', { class: `note ${mine ? 'mine' : 'theirs'} ${fresh.has(n.id) ? 'fresh' : ''}` },
+        el('div', { class: 'note-head' },
+          el('span', {}, mine ? `To ${n.to_name}` : `From ${n.from_name}`, fresh.has(n.id) ? el('b', { class: 'note-new' }, 'new') : null),
+          el('span', { class: 'muted' }, ago(n.created_at),
+            mine ? el('button', { class: 'note-del', type: 'button', title: 'Delete', onclick: async () => {
+              if (!confirm('Delete this note?')) return;
+              await api('/api/notes/' + n.id, { method: 'DELETE' }); S.notes = S.notes.filter(x => x.id !== n.id); draw();
+            } }, '×') : null)),
+        el('p', { class: 'note-body' }, n.body));
+    }) : [el('p', { class: 'muted notes-empty' }, 'No notes yet. Be the first to leave one 💕')]));
+  };
+  draw();
+  openModal(el('div', { class: 'lovenotes' },
+    el('h2', {}, 'Love notes 💌'),
+    el('p', { class: 'muted' }, `Little letters between you and ${otherName()}. They show up in the pink postbox on our island.`),
+    el('form', { class: 'note-compose', onsubmit: async e => {
+      e.preventDefault(); const body = text.value.trim(); if (!body) return;
+      const btn = e.target.querySelector('button'); btn.disabled = true;
+      try {
+        const n = await api('/api/notes', { method: 'POST', body: { body } });
+        S.notes.unshift(n); text.value = ''; draw();
+        const r = btn.getBoundingClientRect(); FX.hearts(r.left + r.width / 2, r.top, 10, ['💌', '💕', '💗']);
+        toast(`Sent to ${otherName()} 💌`);
+      } finally { btn.disabled = false; }
+    } }, text, el('button', { class: 'btn primary', type: 'submit' }, 'Send 💌')),
+    list));
+  if (fresh.size) {
+    setTimeout(() => FX.hearts(innerWidth / 2, innerHeight / 3, 14, ['💌', '💕', '💗']), 150);
+    api('/api/notes/read', { method: 'POST' }).then(() => {
+      S.notes.forEach(n => { if (fresh.has(n.id)) n.read_at = 'now'; }); lastUnread = 0; renderNotesBadge();
+    }).catch(() => {});
+  }
+}
+$('#notesBtn').onclick = () => notesModal();
+
 // ---------- modal ----------
 function openModal(content) { $('#modalBody').replaceChildren(content); $('#modal').hidden = false; }
 function closeModal() { $('#modal').hidden = true; $('#modalBody').replaceChildren(); }
@@ -757,6 +855,14 @@ $('#meBtn').onclick = () => {
       try { await navigator.clipboard.writeText(url); toast('Copied'); } catch { input.select(); }
     } }, 'Copy')),
     el('p', { class: 'muted', style: 'margin-top:16px' }, 'Tip: on your phone, use "Add to Home Screen" so this opens like an app.'),
+    el('h3', { style: 'margin-top:22px' }, 'Birthdays 🎂'),
+    el('p', { class: 'muted' }, 'Our island throws a little party on these days.'),
+    el('div', { class: 'bday-row' }, ...[0, 1].map(i => el('div', { class: 'field' },
+      el('label', {}, `${(S.config.names || [])[i] || 'Partner'}'s birthday`),
+      el('input', { type: 'date', value: S.settings['bday_' + i] || '', onchange: async e => {
+        await api('/api/settings', { method: 'PATCH', body: { ['bday_' + i]: e.target.value } });
+        S.settings['bday_' + i] = e.target.value; toast('Saved 🎂'); renderHome();
+      } })))),
     el('div', { class: 'modal-actions' },
       el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); closeModal(); showLogin(); } }, 'Log out'))));
 };

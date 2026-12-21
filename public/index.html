@@ -49,7 +49,10 @@
       <button data-tab="calendar" class="tab"><span class="ti">📅</span><span>Calendar</span></button>
       <button data-tab="memories" class="tab"><span class="ti">📸</span><span>Memories</span></button>
     </nav>
-    <button class="me" id="meBtn" title="Settings"></button>
+    <div class="top-right">
+      <button class="me notes-btn" id="notesBtn" type="button" title="Love notes" aria-label="Love notes">💌<span class="notes-badge" id="notesBadge" hidden></span></button>
+      <button class="me" id="meBtn" title="Settings"></button>
+    </div>
   </header>
 
   <main>
@@ -76,6 +79,7 @@
             </button>
             <p class="hero-since"><span id="sinceText"></span> <button class="link-btn" id="sinceEdit" type="button">change</button></p>
             <p class="anniv" id="anniv" hidden></p>
+            <p class="grow-hint" id="growHint" hidden></p>
           </div>
           <div class="scene-scroll" id="sceneScroll">
             <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Our little world"></svg>

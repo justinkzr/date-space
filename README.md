@@ -4,7 +4,10 @@ A private shared site for two: date ideas (with inspo photos), a shared calendar
 Log in with a shared passcode. No accounts needed.
 
 ## Features
-- **Home**: a 3D floating island (Three.js, vendored in `public/vendor/`) you can drag to spin and pinch to zoom: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), a tree swing with Nailong and the pup, and a hot-air balloon. The sky and lights follow the time of day. A 2D/3D switch keeps the illustrated 2.5D version as an option. It fills the whole screen, with the "Day N together" counter in the sky (tap it to switch to weeks, months or hours) and anniversary banners.
+- **Home**: a 3D floating island (Three.js, vendored in `public/vendor/`) you can drag to spin and pinch to zoom: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), a tree swing with Nailong and the pup, and a hot-air balloon. The sky and lights follow the time of day. A 2D/3D switch keeps the illustrated 2.5D version as an option.
+- **Love notes**: leave little letters for each other (the 💌 button, or the pink postbox on the island). Unread notes show a badge, a wiggling envelope and a floating letter on the postbox.
+- **The island grows**: a tulip for every date you've done, a little tree for every album, and a new surprise every 100 days together (bench, pond, butterflies/fireflies, picnic blanket, flower arch, garden swing).
+- **Seasons & special days**: snow, fairy lights, Santa hats and gifts in December; fireworks at New Year; lanterns for Lunar New Year; floating hearts on Valentine's Day and your anniversary; confetti, balloons and a party hat on birthdays (set them in Settings). It fills the whole screen, with the "Day N together" counter in the sky (tap it to switch to weeks, months or hours) and anniversary banners.
 - **Ideas**: category, cost ($–$$$), link, notes, photo, favourites, filters, and a 🎲 "Surprise me" picker.
   Ideas move Wishlist → Planned (when you put one on the calendar) → Done (when you add photos or tap "We did it").
 - **Calendar**: month view and an upcoming list. Tap a day to see it, double-click a day (desktop) to add a plan.

@@ -199,7 +199,7 @@ app.get('/api/me', auth, (req, res) => {
 
 // Shared settings (e.g. the date you got together), visible to both of you.
 db.exec('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)');
-const SETTING_KEYS = ['together_since'];
+const SETTING_KEYS = ['together_since', 'bday_0', 'bday_1'];
 app.get('/api/settings', auth, (req, res) => {
   const out = {};
   for (const r of db.prepare('SELECT key, value FROM settings').all()) out[r.key] = r.value;
@@ -210,9 +210,38 @@ app.patch('/api/settings', auth, (req, res) => {
   const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const k of SETTING_KEYS) {
     if (b[k] === undefined) continue;
-    if (k === 'together_since' && b[k] !== '' && !isDate(b[k])) return res.status(400).json({ error: 'Bad date' });
+    if (b[k] !== '' && !isDate(b[k])) return res.status(400).json({ error: 'Bad date' });
     up.run(k, String(b[k]));
   }
+  res.json({ ok: true });
+});
+
+// ---------- love notes: little letters for each other ----------
+db.exec(`CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_name TEXT NOT NULL,
+  to_name TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  read_at TEXT
+)`);
+const otherName = me => NAMES.find(n => n !== me) || me;
+app.get('/api/notes', auth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM notes WHERE from_name = ? OR to_name = ? ORDER BY id DESC LIMIT 200').all(req.user, req.user));
+});
+app.post('/api/notes', auth, (req, res) => {
+  const body = String(req.body?.body ?? '').trim().slice(0, 1000);
+  if (!body) return res.status(400).json({ error: 'Write something first 💌' });
+  const id = db.prepare('INSERT INTO notes (from_name, to_name, body) VALUES (?, ?, ?)').run(req.user, otherName(req.user), body).lastInsertRowid;
+  res.json(db.prepare('SELECT * FROM notes WHERE id = ?').get(id));
+});
+app.post('/api/notes/read', auth, (req, res) => {
+  db.prepare("UPDATE notes SET read_at = datetime('now') WHERE to_name = ? AND read_at IS NULL").run(req.user);
+  res.json({ ok: true });
+});
+app.delete('/api/notes/:id', auth, (req, res) => {
+  const r = db.prepare('DELETE FROM notes WHERE id = ? AND from_name = ?').run(Number(req.params.id), req.user);
+  if (!r.changes) return res.status(404).json({ error: 'Not found' });
   res.json({ ok: true });
 });
 
