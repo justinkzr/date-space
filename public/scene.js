@@ -235,9 +235,6 @@ ${flowers}
     root.append(landmark('clock', 690, 318, CLOCK, 'Our plans', 22, 'calendar'));
     root.append(landmark('mailbox', 985, roadY(985) - 24, MAILBOX, 'Date ideas', 18, 'ideas'));
     root.append(landmark('house', 1088, 437, HOUSE, 'Memories', 22, 'memories'));
-    root.append(tod === 'night'
-      ? landmark('sky-thing wish', 560, 110, WISHSTAR, 'Make a wish', 38, 'surprise')
-      : landmark('sky-thing balloon', 560, 140, BALLOON, 'Surprise me', 46, 'surprise'));
 
     root.append(svgEl('g', { class: 'pins' }));
 
