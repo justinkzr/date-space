@@ -688,3 +688,24 @@ button:focus, [role="button"]:focus, .tab:focus { outline: none; }
 .tab:focus-visible { outline: none; box-shadow: none; }
 .tab:focus-visible span:last-child { text-decoration: underline; text-underline-offset: 4px; }
 .btn:focus-visible, .chip:focus-visible, .counter:focus-visible { outline: 2px solid var(--rose-soft); outline-offset: 2px; }
+
+/* ---------- no tab bar: the scene is the menu ---------- */
+.brand { border: 0; background: none; padding: 4px 6px; border-radius: 12px; cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.brand:hover { transform: scale(1.04); }
+.brand:active { transform: scale(.96); }
+.home-fab {
+  position: fixed; right: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 30;
+  display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 18px 12px 14px;
+  background: var(--paper); color: var(--rose-deep); font-weight: 600; font-size: 15px;
+  box-shadow: 0 4px 10px rgba(60, 30, 40, .1), 0 12px 30px rgba(60, 30, 40, .16);
+  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s;
+  animation: fabIn .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.home-fab span:first-child { font-size: 22px; line-height: 1; }
+.home-fab:hover { transform: translateY(-3px) scale(1.04); }
+.home-fab:active { transform: scale(.94); }
+@keyframes fabIn { from { transform: translateY(20px) scale(.8); opacity: 0; } }
+@media (max-width: 640px) {
+  main { padding-bottom: 90px; }
+  .home-fab { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 12px 16px 12px 13px; }
+}

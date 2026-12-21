@@ -126,6 +126,7 @@ function setTab(t) {
   S.tab = t;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
   for (const id of ['home', 'ideas', 'calendar', 'memories']) $('#tab-' + id).hidden = id !== t;
+  $('#homeFab').hidden = t === 'home';
   layoutHome();
   FX.movePill($('#tabs'));
   if (changed) {
@@ -136,6 +137,8 @@ function setTab(t) {
   window.scrollTo({ top: 0 });
 }
 addEventListener('resize', () => FX.movePill($('#tabs')));
+$('#brandBtn').onclick = () => setTab('home');
+$('#homeFab').onclick = () => setTab('home');
 FX.initTilt();
 
 // ---------- ideas ----------
