@@ -773,3 +773,6 @@ body.home-mode .scene-hud { top: calc(var(--header-h, 68px) + 1vh); }
 }
 .fx-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: #fff; transform: translateX(-50%) rotate(45deg); }
 @keyframes bubble { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -110%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -140%); } }
+.scene .balloon-deco { pointer-events: none; }
+.scene .balloon-float { animation: float 6s ease-in-out infinite; }
+.scene.t-night .balloon-float { opacity: .75; filter: brightness(.7); }

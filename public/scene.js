@@ -116,6 +116,7 @@ ${flowers}
     <g class="flag"><rect x="18" y="-62" width="3" height="24" fill="#6b6b6b"/><rect x="21" y="-62" width="14" height="9" fill="#d6546f"/></g>
     <g class="letter"><rect x="-13" y="-62" width="20" height="14" rx="2" fill="#fff" stroke="#e0cfc2"/><path d="M-13 -62 l10 8 l10 -8" fill="none" stroke="#e0cfc2"/></g>`;
   const CLOCK = `
+    <path d="M-70 26 Q-44 2 -18 -1 Q0 -3 18 -1 Q44 2 70 26 Z" class="hill far"/>
     <rect x="-22" y="-92" width="44" height="92" fill="#f3e6d6" stroke="#d8c3ad" stroke-width="2"/>
     <path d="M-30 -90 L0 -126 L30 -90 Z" fill="#7d6bb8"/>
     <circle cy="-62" r="15" fill="#fff" stroke="#7d6bb8" stroke-width="3"/>
@@ -170,6 +171,12 @@ ${flowers}
   const LAMP = `
     <rect x="-2.5" y="-74" width="5" height="74" fill="#5b5560"/><path d="M-10 -74 h20 l-4 -12 h-12z" fill="#5b5560"/>
     <circle cy="-70" r="6" class="bulb"/><circle cy="-66" r="46" fill="url(#glowG)" class="lamp-glow"/>`;
+  const BALLOON = `
+    <path d="M0 -60 C -34 -60 -38 -22 -10 0 H10 C 38 -22 34 -60 0 -60Z" fill="#f6a5b5"/>
+    <path d="M0 -60 C -12 -60 -14 -22 -4 0 H4 C 14 -22 12 -60 0 -60Z" fill="#fbd48a"/>
+    <line x1="-8" y1="0" x2="-6" y2="14" stroke="#8a5c3c"/><line x1="8" y1="0" x2="6" y2="14" stroke="#8a5c3c"/>
+    <rect x="-9" y="14" width="18" height="13" rx="3" fill="#b9806a"/>`;
+
   // ---------- avatars ----------
   const SKIN = '#f4d3b9';
   function avatarHim() {
@@ -223,7 +230,10 @@ ${flowers}
     // places
     root.append(landmark('tree', 95, roadY(95) - 26, TREE, null, 0, 'tree'));
     root.append(landmark('lamp', 255, roadY(255) - 26, LAMP, null, 0, 'lamp'));
-    root.append(landmark('clock', 690, 318, CLOCK, 'Our plans', 22, 'calendar'));
+    const deco = svgEl('g', { class: 'balloon-deco', transform: 'translate(560 140)', 'aria-hidden': 'true' });
+    deco.innerHTML = `<g class="balloon-float">${BALLOON}</g>`;
+    root.append(deco);
+    root.append(landmark('clock', 690, 338, CLOCK, 'Our plans', 26, 'calendar'));
     root.append(landmark('mailbox', 985, roadY(985) - 24, MAILBOX, 'Date ideas', 18, 'ideas'));
     root.append(landmark('house', 1088, 437, HOUSE, 'Memories', 22, 'memories'));
 
