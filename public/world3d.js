@@ -170,51 +170,110 @@ function makeTree() {
   const rope = cyl(.025, .025, 2.4, 5);
   swing.add(mesh(rope, '#6b4a3a', { pos: [0, -1.2, -.42] }), mesh(rope, '#6b4a3a', { pos: [0, -1.2, .42] }));
   swing.add(mesh(rbox(.7, .1, 1.1, .04), '#b9806a', { pos: [0, -2.4, 0] }));
-  nailong = makeNailong(); nailong.position.set(0, -2.35, 0); nailong.rotation.y = Math.PI / 2 - .25;
+  nailong = makeNailong(); nailong.position.set(0, -2.36, -.05); nailong.rotation.y = Math.PI / 2 - .25;
   swing.add(tappable(nailong, 'nailong', null));
   t.add(swing);
-  pup = makePup(); pup.position.set(2.7, 0, 1.2); pup.rotation.y = -.6;
+  pup = makePup(); pup.position.set(2.6, 0, 1.3); pup.rotation.y = .35;
   t.add(tappable(pup, 'pup', null));
   return t;
 }
+// Nailong plush: one smooth egg shape (tall dome head flowing into a pear body),
+// big green eyes set wide, open pink smile, cream belly, stubby arms and feet with brown claws.
+const NL_PROFILE = [[0, 0], [.34, .02], [.5, .12], [.56, .3], [.55, .5], [.5, .7], [.47, .86], [.49, 1.0], [.52, 1.18], [.5, 1.38], [.42, 1.6], [.28, 1.78], [.1, 1.87], [0, 1.88]];
+const NL_Z = .86; // front-to-back squash
+function nlRadius(y) {
+  for (let i = 1; i < NL_PROFILE.length; i++) {
+    const [r0, y0] = NL_PROFILE[i - 1], [r1, y1] = NL_PROFILE[i];
+    if (y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0 || 1);
+  }
+  return 0;
+}
+function onNailong(x, y, out = .01) { // a point on the front surface at height y, sideways offset x
+  const r = nlRadius(y), zr = r * NL_Z;
+  const z = Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * zr;
+  return [x, y, z + out];
+}
 function makeNailong() {
-  const n = new THREE.Group(), Y = '#f7cf3d', d = mat('#e2b42a');
-  n.add(mesh(sph(.42, 24, 18), Y, { scale: [1, 1.05, .9], pos: [0, .42, 0] }));
-  n.add(mesh(sph(.3, 20, 14), '#fbf0d2', { scale: [1, 1.1, .5], pos: [0, .38, .25], cast: false }));
-  n.add(mesh(sph(.46, 24, 18), Y, { scale: [1, .95, .92], pos: [0, 1.05, 0] }));
-  [-1, 1].forEach(s => {
-    n.add(mesh(sph(.085, 12, 10), '#fff', { pos: [s * .17, 1.1, .38], cast: false }));
-    n.add(mesh(sph(.06, 12, 10), '#3c8a5a', { pos: [s * .17, 1.1, .44], cast: false }));
-    n.add(mesh(sph(.032, 8, 6), '#111', { pos: [s * .17, 1.1, .49], cast: false }));
-    n.add(mesh(cap(.08, .22), Y, { pos: [s * .43, .55, .1], rot: [0, 0, s * .6] }));
-    n.add(mesh(cap(.1, .14), Y, { pos: [s * .17, .08, .3], rot: [Math.PI / 2.4, 0, 0] }));
+  const n = new THREE.Group(), Y = '#f6cc3a', CLAW = '#8a5a3c';
+  const curvePts = new THREE.SplineCurve(NL_PROFILE.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(60);
+  curvePts[0].x = 0; curvePts[curvePts.length - 1].x = 0;
+  const body = mesh(new THREE.LatheGeometry(curvePts, 48), Y, { scale: [1, 1, NL_Z] });
+  n.add(body);
+  // cream belly: a big soft oval on the lower front
+  const belly = mesh(sph(.3, 28, 20), '#fbf0d6', { scale: [1, 1.22, .34], cast: false });
+  belly.position.set(...onNailong(-.02, .46, -.06)); belly.rotation.x = -.12; n.add(belly);
+  // eyes: wide apart, green iris ring, black pupil, a tiny shine
+  [-1, 1].forEach(sd => {
+    const [x, y, z] = onNailong(sd * .28, 1.2, 0);
+    const eye = new THREE.Group(); eye.position.set(x, y, z); eye.rotation.y = sd * .5;
+    eye.add(mesh(sph(.135, 20, 14), '#f7f6ef', { scale: [1, 1.05, .35], cast: false }));
+    eye.add(mesh(sph(.115, 20, 14), '#43a04a', { scale: [1, 1.05, .35], pos: [0, 0, .012], cast: false }));
+    eye.add(mesh(sph(.07, 16, 12), '#111111', { scale: [1, 1.05, .35], pos: [0, 0, .024], cast: false }));
+    eye.add(mesh(sph(.018, 8, 6), '#ffffff', { pos: [-.022 * sd, .03, .04], cast: false }));
+    n.add(eye);
   });
-  n.add(mesh(sph(.09, 12, 10), '#c4475f', { scale: [1.3, .7, .5], pos: [0, .93, .43], cast: false }));
-  n.add(mesh(new THREE.ConeGeometry(.12, .45, 10), d, { pos: [0, .3, -.42], rot: [-1.9, 0, 0] }));
-  n.scale.setScalar(.85);
+  // open smile: a half-moon of dark pink with a lighter tongue
+  const mouth = new THREE.Group(); mouth.position.set(...onNailong(.02, 1.06, .005));
+  mouth.add(new THREE.Mesh(new THREE.CircleGeometry(.11, 24, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: '#b8344e', roughness: .7 })));
+  const tongue = new THREE.Mesh(new THREE.CircleGeometry(.06, 20, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: '#f08aa0', roughness: .7 }));
+  tongue.position.set(0, -.045, .003); tongue.scale.set(1.15, .6, 1); mouth.add(tongue);
+  mouth.scale.set(1.25, .8, 1); mouth.position.y += .02; n.add(mouth);
+  // stubby arms sticking out, with little brown claws
+  [-1, 1].forEach(sd => {
+    const arm = new THREE.Group(); arm.position.set(sd * .46, .74, .14); arm.rotation.z = sd * -1.15; arm.rotation.y = sd * .45;
+    arm.add(mesh(cap(.12, .24), Y, { pos: [0, -.18, 0] }));
+    for (let k = -1; k <= 1; k++) arm.add(mesh(sph(.032, 8, 6), CLAW, { pos: [k * .045, -.42, .04], cast: false }));
+    n.add(arm);
+  });
+  // feet poking forward, brown claws on the tips
+  [-1, 1].forEach(sd => {
+    const ft = new THREE.Group(); ft.position.set(sd * .22, .1, .25);
+    ft.add(mesh(cap(.13, .16), Y, { rot: [Math.PI / 2, 0, 0], pos: [0, 0, .08] }));
+    for (let k = -1; k <= 1; k++) ft.add(mesh(sph(.035, 8, 6), CLAW, { pos: [k * .06, -.02, .3], cast: false }));
+    n.add(ft);
+  });
+  // little tail
+  n.add(mesh(new THREE.ConeGeometry(.13, .42, 12), '#ecbb2c', { pos: [0, .25, -.47], rot: [-1.95, 0, 0] }));
+  n.scale.setScalar(.78);
   return n;
 }
+// Puppy plush: big head with brown patches over the eyes and ears, a white blaze down the middle,
+// white muzzle with a round black nose, long floppy brown ears, and a chunky white body. Faces +z.
 function makePup() {
-  const p = new THREE.Group(), B = '#9a6438', W = '#fbf6ee';
-  const body = group(
-    mesh(cap(.32, .55), W, { rot: [0, 0, Math.PI / 2], pos: [0, .62, 0] }),
-    mesh(sph(.3, 16, 12), B, { scale: [1, .8, 1.05], pos: [-.18, .74, 0] }),
-  );
-  p.add(body);
-  [[-.35, .2], [-.35, -.2], [.35, .2], [.35, -.2]].forEach(([x, z]) => p.add(mesh(cap(.09, .25), W, { pos: [x, .26, z] })));
-  const head = new THREE.Group(); head.position.set(.62, 1.02, 0);
-  head.add(mesh(sph(.36, 20, 16), W, { scale: [1.05, .95, 1] }));
-  head.add(mesh(sph(.3, 16, 12), B, { scale: [.9, .9, 1.05], pos: [-.08, .1, 0] }));
-  head.add(mesh(sph(.17, 14, 10), W, { scale: [1.2, .85, 1], pos: [.28, -.08, 0] }));
-  head.add(mesh(sph(.06, 10, 8), '#2a1e1a', { pos: [.46, -.02, 0], cast: false }));
-  [-1, 1].forEach(s => {
-    head.add(mesh(sph(.05, 10, 8), '#1b1416', { pos: [.27, .07, s * .17], cast: false }));
-    const ear = mesh(sph(.16, 12, 10), '#7d4e2a', { scale: [.6, 1.3, .35], pos: [-.05, -.06, s * .34], rot: [s * .3, 0, 0] });
+  const p = new THREE.Group(), W = '#fbf8f2', B = '#a8642d', BD = '#8f5225';
+  // chunky body and thick legs
+  p.add(mesh(cap(.3, .32), W, { rot: [Math.PI / 2, 0, 0], pos: [0, .5, -.12], scale: [1, 1, 1.05] }));
+  [[-.17, .1], [.17, .1], [-.17, -.36], [.17, -.36]].forEach(([x, z]) => p.add(mesh(cap(.12, .2), W, { pos: [x, .22, z] })));
+  [[-.17, .1], [.17, .1]].forEach(([x, z]) => p.add(mesh(sph(.13, 12, 10), W, { scale: [1, .55, 1.25], pos: [x, .06, z + .04] })));
+  const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, .68, -.5);
+  tail.add(mesh(cap(.06, .18), W, { rot: [-.6, 0, 0], pos: [0, .1, -.05] }));
+  p.add(tail);
+  // head (as big as the body)
+  const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 1.02, .16);
+  const R0 = .43;
+  head.add(mesh(sph(R0, 32, 24), W));
+  // brown patches: everything above the eyes except a white blaze strip down the middle
+  const gap = .23, patchMat = mat(B);
+  [[Math.PI / 2 + gap, Math.PI - gap], [3 * Math.PI / 2, Math.PI - gap]].forEach(([ps, pl]) => {
+    const g = new THREE.SphereGeometry(R0 + .012, 32, 20, ps, pl, 0, Math.PI * .6);
+    const m = new THREE.Mesh(g, patchMat); m.castShadow = true; head.add(m);
+  });
+  // white muzzle and black nose
+  head.add(mesh(sph(.24, 24, 18), W, { scale: [1.15, .85, 1], pos: [0, -.14, .3] }));
+  head.add(mesh(sph(.075, 16, 12), '#141012', { scale: [1.25, .9, .9], pos: [0, -.06, .53], mat: { roughness: .35 } }));
+  head.add(mesh(sph(.02, 6, 4), '#ffffff', { pos: [-.03, -.03, .6], cast: false }));
+  // eyes sit inside the brown patches
+  [-1, 1].forEach(sd => {
+    head.add(mesh(sph(.05, 14, 10), '#1a1214', { pos: [sd * .17, .04, .4], scale: [1, 1.1, .7], mat: { roughness: .3 }, cast: false }));
+    head.add(mesh(sph(.014, 6, 4), '#ffffff', { pos: [sd * .17 - .015, .065, .44], cast: false }));
+  });
+  // long floppy ears
+  [-1, 1].forEach(sd => {
+    const ear = mesh(sph(.2, 20, 16), BD, { scale: [.42, 1.25, .8], pos: [sd * .4, -.1, -.02], rot: [0, 0, sd * .18] });
     ear.name = 'ear'; head.add(ear);
   });
-  head.name = 'head'; p.add(head);
-  const tail = mesh(cap(.06, .3), B, { pos: [-.65, .85, 0], rot: [0, 0, .9] }); tail.name = 'tail'; p.add(tail);
-  p.scale.setScalar(.78);
+  p.add(head);
+  p.scale.setScalar(.95);
   return p;
 }
 function makeLamp() {
@@ -635,8 +694,8 @@ function frame() {
     nailong.rotation.x = Math.sin(t * (whee ? 6 : 2.4) + .6) * .08;
     const y = t - yipAt, pup0 = y < .7 ? Math.sin(y / .7 * Math.PI) * .55 : Math.max(0, Math.sin(t * 2.2)) * .08;
     pup.position.y = pup0;
-    pup.getObjectByName('tail').rotation.x = Math.sin(t * (y < 2 ? 22 : 10)) * .5;
-    pup.getObjectByName('head').rotation.x = Math.sin(t * .9) * .15;
+    pup.getObjectByName('tail').rotation.z = Math.sin(t * (y < 2 ? 22 : 10)) * .6;
+    pup.getObjectByName('head').rotation.z = Math.sin(t * .9) * .12;
     balloon.position.y = 10 + Math.sin(t * .6) * .5; balloon.rotation.y = t * .08;
     balloon.position.x = -4 + Math.sin(t * .05) * 2.5; balloon.position.z = -6 + Math.cos(t * .05) * 1.5;
     for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 40) c.position.x = -40; }
