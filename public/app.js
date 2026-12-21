@@ -468,11 +468,14 @@ function albumModal(a) {
   const title = el('input', { type: 'text', value: a.title, maxlength: 200, required: true });
   const date = el('input', { type: 'date', value: a.date || '' });
   const notes = el('textarea', { placeholder: 'What made it special…' }, a.notes || '');
+  const place = placeInput(a.place || '');
   const err = el('p', { class: 'err', hidden: true });
   openModal(el('form', { onsubmit: async e => {
     e.preventDefault();
     try {
-      const up = await api(`/api/albums/${a.id}`, { method: 'PATCH', body: { title: title.value, date: date.value, notes: notes.value } });
+      const pl = findPlace(place.value);
+      const up = await api(`/api/albums/${a.id}`, { method: 'PATCH', body: { title: title.value, date: date.value, notes: notes.value,
+        place: pl ? pl[0] : place.value.trim(), lat: pl ? pl[1] : null, lng: pl ? pl[2] : null } });
       S.albums = S.albums.map(x => (x.id === up.id ? up : x));
       closeModal(); await refresh(); toast('Saved');
     } catch (ex) { err.textContent = ex.message; err.hidden = false; }
@@ -481,6 +484,8 @@ function albumModal(a) {
     el('div', { class: 'field' }, el('label', {}, 'Name'), title),
     el('div', { class: 'field' }, el('label', {}, 'Date'), date),
     el('div', { class: 'field' }, el('label', {}, 'Notes'), notes),
+    el('div', { class: 'field' }, el('label', {}, 'Where was this? 📍'), place,
+      el('p', { class: 'muted hint' }, 'Pick a place from the list to pin it on the travel globe.')),
     err,
     el('div', { class: 'modal-actions' },
       el('button', { type: 'button', class: 'btn danger', onclick: async () => {
@@ -491,6 +496,15 @@ function albumModal(a) {
       } }, 'Delete album'),
       el('div', { class: 'right' }, el('button', { type: 'button', class: 'btn ghost', 'data-close': true }, 'Cancel'),
         el('button', { class: 'btn primary', type: 'submit' }, 'Save')))));
+}
+
+// Places for the travel globe (list in places.js, so trip names never leave the site)
+const findPlace = v => { const q = (v || '').trim().toLowerCase(); return q ? (window.PLACES || []).find(p => p[0].toLowerCase() === q || p[0].split(',')[0].toLowerCase() === q) : null; };
+function placeInput(value) {
+  if (!document.getElementById('placesList')) {
+    document.body.append(el('datalist', { id: 'placesList' }, ...(window.PLACES || []).map(p => el('option', { value: p[0] }))));
+  }
+  return el('input', { type: 'text', value, list: 'placesList', maxlength: 120, placeholder: 'e.g. Tokyo, Japan', autocomplete: 'off' });
 }
 
 // p: { album_id } to add to an album, or { idea_id, title, date } to prefill a new one
@@ -671,7 +685,7 @@ function updateScene() {
     else return mountScene();
   }
   const V = active3d() ? W3 : Scene;
-  const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id]));
+  const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id, a.place, a.lat, a.lng]));
   if (key !== sceneKey) { sceneKey = key; V.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
   V.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
   if (V === W3) {

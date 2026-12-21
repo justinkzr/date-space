@@ -378,6 +378,14 @@ app.post('/api/memories', auth, upload.array('photos', 30), (req, res) => {
   res.json({ album_id: album.id });
 });
 
+// albums can be tagged with a place (for the travel globe)
+{
+  const cols = db.prepare('PRAGMA table_info(albums)').all().map(c => c.name);
+  if (!cols.includes('place')) db.exec("ALTER TABLE albums ADD COLUMN place TEXT DEFAULT ''");
+  if (!cols.includes('lat')) db.exec('ALTER TABLE albums ADD COLUMN lat REAL');
+  if (!cols.includes('lng')) db.exec('ALTER TABLE albums ADD COLUMN lng REAL');
+}
+const coord = (v, max) => (v === null || v === '' || v === undefined || !Number.isFinite(+v) || Math.abs(+v) > max ? null : +v);
 app.patch('/api/albums/:id', auth, (req, res) => {
   const cur = db.prepare('SELECT * FROM albums WHERE id = ?').get(req.params.id);
   if (!cur) return res.status(404).json({ error: 'Not found' });
@@ -390,6 +398,10 @@ app.patch('/api/albums/:id', auth, (req, res) => {
     .run(b.title !== undefined ? str(b.title, 200).trim() || cur.title : cur.title, date,
       b.notes !== undefined ? str(b.notes) : cur.notes, cover, cur.id);
   db.prepare('UPDATE memories SET date = ? WHERE album_id = ?').run(date, cur.id);
+  if (b.place !== undefined) {
+    const lat = coord(b.lat, 90), lng = coord(b.lng, 180), place = str(b.place, 120).trim();
+    db.prepare('UPDATE albums SET place=?, lat=?, lng=? WHERE id=?').run(place, place && lat !== null && lng !== null ? lat : null, place && lat !== null && lng !== null ? lng : null, cur.id);
+  }
   res.json(db.prepare('SELECT * FROM albums WHERE id = ?').get(cur.id));
 });
 

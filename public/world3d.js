@@ -149,7 +149,7 @@ function makeRoad() {
 
 // ---------- landmarks ----------
 function tappable(obj, act, label, extra = {}) {
-  obj.userData = { ...obj.userData, act, label, base: obj.scale.x, ...extra };
+  obj.userData = { ...obj.userData, act, label, base: obj.scale.x, island: building, ...extra };
   obj.traverse(o => { if (o.isMesh) o.userData.root = obj; });
   tappables.push(obj);
   return obj;
@@ -489,8 +489,9 @@ function build() {
   const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(4.5, 0, -4.3); post.rotation.y = .1; world.add(post);
   refs = { tree, lamp, clk, mb, house, post };
   extras = new THREE.Group(); world.add(extras);
-  balloon = makeBalloon(); balloon.position.set(-4, 10, -6); world.add(balloon);
+  balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
+  buildIslands();
 
   avatars = tappable(makeAvatars(), 'us', null); world.add(avatars);
   setAvatarT(curT); facing(avatars, curT, -1); avatars.rotation.y += Math.PI * .15;
@@ -522,7 +523,7 @@ function applyTod() {
   }
   scene.fog = new THREE.Fog(c.fog, 70, 220);
   lights.hemi.color.set(c.hemiSky); lights.hemi.groundColor.set(c.hemiGround); lights.hemi.intensity = c.hemiI;
-  lights.sun.color.set(c.sun); lights.sun.intensity = c.sunI; lights.sun.position.set(...c.sunPos);
+  lights.sun.color.set(c.sun); lights.sun.intensity = c.sunI; aimSun();
   sunMesh.position.set(...c.sunPos).normalize().multiplyScalar(120);
   sunMesh.material.color.set(night ? '#fdf3d6' : tod === 'day' ? '#ffe68a' : '#ffbb88');
   sunMesh.scale.setScalar(night ? 4 : 6);
@@ -543,10 +544,11 @@ function makeLabels() {
   for (const o of tappables) {
     if (!o.userData.label) continue;
     const el = document.createElement('button');
-    el.type = 'button'; el.className = 'w3-label'; el.textContent = o.userData.label;
+    el.type = 'button'; el.className = 'w3-label' + (o.userData.small ? ' small' : ''); el.textContent = o.userData.label;
+    o.userData.labelEl = el;
     el.addEventListener('click', e => { e.stopPropagation(); activate(o); });
     labelLayer.append(el);
-    const h = o.userData.act === 'memories' ? 5.6 : o.userData.act === 'calendar' ? 6.6 : o.userData.act === 'notes' ? 3.4 : 3;
+    const h = o.userData.labelH ?? (o.userData.act === 'memories' ? 5.6 : o.userData.act === 'calendar' ? 6.6 : o.userData.act === 'notes' ? 3.4 : 3);
     labels.push({ el, obj: o, h });
     if (o.userData.act === 'notes') notesLabel = el;
   }
@@ -555,6 +557,9 @@ const _v = new THREE.Vector3();
 function updateLabels() {
   const w = container.clientWidth, h = container.clientHeight;
   for (const l of labels) {
+    const isl = l.obj.userData.island;
+    if (flight || (isl !== island && isl !== '*')) { l.el.style.display = 'none'; continue; }
+    if (l.obj.userData.globePin && !pinFacing(l.obj)) { l.el.style.display = 'none'; continue; }
     l.obj.getWorldPosition(_v); _v.y += l.h; _v.project(camera);
     const vis = _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
     l.el.style.display = vis ? '' : 'none';
@@ -568,7 +573,8 @@ let drag = null, pointers = new Map(), pinch0 = 0, moved = 0;
 function fitDistance() {
   const aspect = container.clientWidth / Math.max(1, container.clientHeight);
   const v = THREE.MathUtils.degToRad(camera.fov) / 2, hfov = Math.atan(Math.tan(v) * aspect);
-  const need = (aspect < .8 ? 11 : R + 1.6) / Math.tan(Math.min(v, hfov));
+  const rr = ISLANDS[island]?.r ?? R;
+  const need = (aspect < .8 ? rr * (island === 'home' ? .8 : 1.08) : rr + 1.6) / Math.tan(Math.min(v, hfov));
   return THREE.MathUtils.clamp(need * (aspect < .8 ? 1 : .84), 20, 80);
 }
 function updateCamera(dt) {
@@ -619,7 +625,7 @@ function pick(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(tappables, true);
+  const hits = ray.intersectObjects(tappables.filter(o => o.userData.island === island || o.userData.island === '*'), true);
   for (const h of hits) { let o = h.object; while (o && !o.userData.act) o = o.parent; if (o) return o; }
   return null;
 }
@@ -649,6 +655,10 @@ function activate(o, e) {
   if (d.act === 'us') { hopAt = now; const [x, y] = screenOf(o, 2.4); window.FX?.hearts(x, y, 8); return; }
   if (d.act === 'tree') { wheeUntil = now + 1.6; return; }
   if (d.act === 'lamp') { const [x, y] = screenOf(o, 3.2); window.FX?.hearts(x, y, 5, ['✨', '⭐']); return; }
+  if (d.act === 'fly') { if (!flight) showFlyMenu(); return; }
+  if (d.act === 'globe') { globeBoost = now + 2.5; const [x, y] = screenOf(o, 4.6); window.FX?.hearts(x, y, 6, ['🌍', '✈️', '💕']); return; }
+  if (d.act === 'fountain') { const [x, y] = screenOf(o, 1.6); window.FX?.hearts(x, y, 6, ['💧', '💙', '✨']); fountainBoost = now + 2; return; }
+  if (d.act === 'noPlaces') return handlers.memories?.();
   const go = () => {
     if (d.act === 'album') return handlers.album?.(d.id);
     if (d.act === 'newAlbum') return handlers.newAlbum?.();
@@ -656,13 +666,14 @@ function activate(o, e) {
   };
   const stop = d.stop ?? STOPS.rest;
   if (reduced()) return go();
+  if (island !== 'home') { hopAt = now; return setTimeout(go, 380); }
   o.getWorldPosition(_v); cam.goal.set(_v.x * .35, 1, _v.z * .35); cam.idle = 0;
   walkTo(stop).then(() => setTimeout(() => { go(); cam.goal.copy(cam.home); }, 180));
 }
 function walkTo(t) {
   return new Promise(res => {
     const from = curT, dist = Math.abs(t - from);
-    if (dist < .01) { hopAt = clock.elapsedTime; return setTimeout(res, 250); }
+    if (dist < .01 || island !== 'home') { hopAt = clock.elapsedTime; return setTimeout(res, 250); }
     walking = { from, to: t, start: clock.elapsedTime, dur: Math.min(1.7, .45 + dist * 2.4), res };
   });
 }
@@ -700,8 +711,10 @@ function frame() {
     pup.position.y = pup0;
     pup.getObjectByName('tail').rotation.z = Math.sin(t * (y < 2 ? 22 : 10)) * .6;
     pup.getObjectByName('head').rotation.z = Math.sin(t * .9) * .12;
-    balloon.position.y = 10 + Math.sin(t * .6) * .5; balloon.rotation.y = t * .08;
-    balloon.position.x = -4 + Math.sin(t * .05) * 2.5; balloon.position.z = -6 + Math.cos(t * .05) * 1.5;
+    if (!flight) {
+      balloon.position.y = dock.y + Math.sin(t * .6) * .5; balloon.rotation.y = t * .08;
+      balloon.position.x = dock.x + Math.sin(t * .05) * 2.5; balloon.position.z = dock.z + Math.cos(t * .05) * 1.5;
+    }
     for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 40) c.position.x = -40; }
     mailFlag.rotation.x += ((ideasCount ? 0 : 1.4) - mailFlag.rotation.x) * .1;
     letter.visible = ideasCount > 0; if (letter.visible) letter.position.y = 2.05 + Math.sin(t * 2) * .05;
@@ -718,6 +731,7 @@ function frame() {
     if (Math.abs(target - o.scale.x) > 1e-4) { o.scale.x += (target - o.scale.x) * .2; o.scale.y = o.scale.z = o.scale.x; }
   }
   updateExtras(dt, t, calm);
+  updateIslands(dt, t, calm);
   updateCamera(dt);
   renderer.render(scene, camera);
   updateLabels();
@@ -772,13 +786,14 @@ function unmount() {
     scene.traverse(o => { o.geometry?.dispose?.(); });
     Object.keys(mats).forEach(k => { mats[k].dispose(); delete mats[k]; });
   }
-  renderer = null; extras = null; refs = {}; notesLabel = null; envelope = null; extrasKey = ''; seasonal = [];
+  renderer = null; flyMenu?.remove(); flyMenu = null; flyBtn?.remove(); flyBtn = null; island = 'home'; flight = null; extras = null; refs = {}; notesLabel = null; envelope = null; extrasKey = ''; seasonal = [];
 }
 function fit() {
   if (!renderer || !container) return;
   const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  const portrait = h > w; cam.home.set(portrait ? 1 : 0, 1, portrait ? -1.1 : 0); cam.goal.copy(cam.home);
+  const portrait = h > w, c0 = ISLANDS[island]?.c || ZERO;
+  cam.home.set(c0.x + (portrait && island === 'home' ? 1 : 0), c0.y + 1, c0.z + (portrait && island === 'home' ? -1.1 : 0)); if (!flight) cam.goal.copy(cam.home);
   const d = fitDistance(); cam.tr = d; cam.maxR = d * 1.5; cam.minR = Math.min(14, d * .6);
 }
 function setTime(t) { if (t === tod || !renderer) return; tod = t; applyTod(); extrasKey = ''; applyExtras(); }
@@ -795,9 +810,11 @@ function setAlbums(albums, coverUrl) {
     const p = makePin(a, coverUrl, i);
     placeOnRoad(p, t, i % 2 ? -1 : 1, 1.55);
     p.rotation.y = cam.theta * 0 + (i % 2 ? .2 : -.2);
-    tappable(p, a ? 'album' : 'newAlbum', null, { id: a?.id, stop: t });
+    tappable(p, a ? 'album' : 'newAlbum', null, { id: a?.id, stop: t, island: 'home' });
     pinsGroup.add(p);
   });
+  fillGallery(albums, coverUrl); fillGlobe(albums);
+  makeLabels(); setNotes(unread);
   extrasKey = ''; applyExtras();
 }
 function supported() {
@@ -1170,6 +1187,329 @@ function setSnowy(on) {
 
 function setGrowth(g) { growth = { ...growth, ...g }; applyExtras(); }
 function setSeason(sn) { season = sn || {}; applyExtras(); }
+
+// =====================================================================
+//  More islands: Memory Lane (a garden gallery) and Travel (a globe),
+//  reached by riding the hot-air balloon.
+// =====================================================================
+const ZERO = new THREE.Vector3();
+const ISLANDS = {
+  home:   { c: new THREE.Vector3(0, 0, 0), r: R, name: '🏡 Home island' },
+  memory: { c: new THREE.Vector3(-46, 5, -52), r: 10, name: '🖼️ Memory Lane' },
+  travel: { c: new THREE.Vector3(48, -3, -54), r: 10, name: '🌍 Travel island' },
+};
+let building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
+const dock = new THREE.Vector3(-4, 10, -6);
+let galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
+const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(-4, 10, -6) : new THREE.Vector3(-5.5, 9, -2.5));
+const spawnFor = k => ISLANDS[k].c.clone().add(k === 'memory' ? new THREE.Vector3(0, .05, 6.4) : new THREE.Vector3(2.2, .05, 6));
+
+function aimSun() {
+  const c = TOD[tod], o = ISLANDS[island].c;
+  lights.sun.position.set(o.x + c.sunPos[0], o.y + c.sunPos[1], o.z + c.sunPos[2]);
+  lights.sun.target.position.copy(o); lights.sun.target.updateMatrixWorld();
+}
+function makeIslandBase(r, seed = 1) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(r, r * .97, 1.2, 56, 2), '#a8db94', { receive: true, cast: false, pos: [0, -.6, 0] }));
+  g.add(mesh(new THREE.TorusGeometry(r * .985, .3, 10, 56), '#93c683', { rot: [Math.PI / 2, 0, 0], pos: [0, -.12, 0], receive: true, cast: false }));
+  const under = new THREE.ConeGeometry(r * .97, 7, 12, 3), p = under.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i); if (y > 3.4) continue;
+    const j = Math.sin((i + seed * 31) * 12.9898) * 43758.5453, n = (j - Math.floor(j)) - .5;
+    p.setX(i, p.getX(i) * (1 + n * .16)); p.setZ(i, p.getZ(i) * (1 + n * .16)); p.setY(i, y + n * .5);
+  }
+  under.computeVertexNormals();
+  g.add(mesh(under, '#b98a68', { rot: [Math.PI, 0, 0], pos: [0, -4.7, 0], mat: { flatShading: true }, cast: false }));
+  g.add(mesh(new THREE.ConeGeometry(r * .7, 3, 10, 1), '#9b6f54', { rot: [Math.PI, seed, 0], pos: [0, -7.8, 0], mat: { flatShading: true }, cast: false }));
+  const cols = ['#f6a5b5', '#ffffff', '#f9d48a', '#c3a6f0'];
+  for (let i = 0; i < 40; i++) {
+    const a = i * 2.39996 + seed, rr = 4.2 + Math.sqrt((i + .5) / 40) * (r - 5.2), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (i % 3 === 0) { g.add(mesh(cyl(.02, .02, .3, 4), '#5f8f5f', { pos: [x, .15, z], cast: false })); g.add(mesh(sph(.11, 8, 6), cols[i % 4], { pos: [x, .32, z], cast: false })); }
+    else g.add(mesh(new THREE.ConeGeometry(.09, .32, 4), '#7fb873', { pos: [x, .14, z], rot: [0, i, .2], cast: false }));
+  }
+  return g;
+}
+function textTexture(text, { w = 512, h = 128, bg = '#d6546f', fg = '#fff', font = '600 64px Fraunces, Georgia, serif', radius = 40 } = {}) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+  x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, h, radius) : x.rect(0, 0, w, h); x.fill();
+  x.fillStyle = fg; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 4);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function coverTexture(url, aspect, matRef) {
+  new THREE.TextureLoader().load(url, t => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    const a = t.image.width / t.image.height;
+    if (a > aspect) { t.repeat.set(aspect / a, 1); t.offset.set((1 - aspect / a) / 2, 0); } else { t.repeat.set(1, a / aspect); t.offset.set(0, (1 - a / aspect) / 2); }
+    matRef.map = t; matRef.color.set('#ffffff'); matRef.needsUpdate = true;
+  });
+}
+
+// ---------- Memory Lane ----------
+function buildMemoryLane() {
+  const g = new THREE.Group(); g.position.copy(ISLANDS.memory.c);
+  g.add(makeIslandBase(ISLANDS.memory.r, 3));
+  // stone path ring and the way in
+  const ring = new THREE.Mesh(new THREE.RingGeometry(4.6, 5.6, 64), mat('#efe2cf')); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; ring.receiveShadow = true; g.add(ring);
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.4), mat('#efe2cf')); lane.rotation.x = -Math.PI / 2; lane.position.set(0, .045, 7.6); lane.receiveShadow = true; g.add(lane);
+  // fountain in the middle
+  const f = tappable(new THREE.Group(), 'fountain', null);
+  f.add(mesh(cyl(1.9, 2.1, .6, 32), '#e9dfd2', { pos: [0, .3, 0] }));
+  fountainWater = new THREE.Mesh(cyl(1.7, 1.7, .08, 32), new THREE.MeshStandardMaterial({ color: '#8cc8e8', roughness: .15, transparent: true, opacity: .9 }));
+  fountainWater.position.y = .58; f.add(fountainWater);
+  f.add(mesh(cyl(.25, .35, 1.6, 16), '#e9dfd2', { pos: [0, 1.2, 0] }), mesh(cyl(.8, .55, .25, 24), '#e9dfd2', { pos: [0, 1.95, 0] }));
+  const hs = new THREE.Shape(); hs.moveTo(0, -.25); hs.bezierCurveTo(-.5, .1, -.25, .45, 0, .2); hs.bezierCurveTo(.25, .45, .5, .1, 0, -.25);
+  f.add(mesh(new THREE.ExtrudeGeometry(hs, { depth: .12, bevelEnabled: true, bevelThickness: .04, bevelSize: .04, bevelSegments: 2 }), '#f6a5b5', { pos: [0, 2.35, -.06], scale: 1.3 }));
+  for (let i = 0; i < 10; i++) { const d = mesh(sph(.07, 8, 6), '#bfe6fb', { cast: false }); d.userData.drop = i; f.add(d); }
+  g.add(f);
+  // entrance arch with the name
+  const arch = tappable(new THREE.Group(), 'memories', null);
+  [-1.3, 1.3].forEach(x => arch.add(mesh(cyl(.13, .15, 3.2, 12), '#fff6ea', { pos: [x, 1.6, 0] })));
+  arch.add(mesh(new THREE.TorusGeometry(1.3, .12, 10, 32, Math.PI), '#fff6ea', { pos: [0, 3.2, 0] }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshStandardMaterial({ map: textTexture('Memory Lane'), roughness: .6, side: THREE.DoubleSide }));
+  sign.position.set(0, 3.55, .14); arch.add(sign);
+  for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI; arch.add(mesh(sph(.12, 8, 6), ['#f6a5b5', '#fff', '#f9d48a', '#c3a6f0'][k % 4], { pos: [Math.cos(a) * 1.3, 3.2 + Math.sin(a) * 1.3, .12], cast: false })); }
+  arch.position.set(0, 0, 8.4); g.add(arch);
+  // lamp posts with string lights, benches, flower beds
+  const lampsPos = [[-6.6, 3.8], [6.6, 3.8], [-7.2, -3], [7.2, -3]];
+  lampsPos.forEach(([x, z]) => {
+    const l = new THREE.Group(); l.position.set(x, 0, z);
+    l.add(mesh(cyl(.07, .1, 2.6, 8), '#5b5566', { pos: [0, 1.3, 0] }));
+    l.add(new THREE.Mesh(sph(.18, 12, 10), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd77a', emissiveIntensity: 1 }))); l.children[1].position.y = 2.7;
+    g.add(l);
+  });
+  [[-3.2, 3.2, .8], [3.2, 3.2, -.8]].forEach(([x, z, ry]) => {
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry;
+    b.add(mesh(rbox(1.4, .1, .45, .04), '#b07a52', { pos: [0, .45, 0] }), mesh(rbox(1.4, .35, .07, .03), '#b07a52', { pos: [0, .72, -.2] }));
+    [[-.6, .15], [.6, .15], [-.6, -.15], [.6, -.15]].forEach(([a, c]) => b.add(mesh(box(.07, .45, .07), '#6b4a3a', { pos: [a, .22, c] })));
+    g.add(b);
+  });
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI * .5 + (i - 1.5) * .5, x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1 - 6.6;
+    void x; void z;
+  }
+  galleryFrames = new THREE.Group(); g.add(galleryFrames);
+  return g;
+}
+function makeEasel(a, coverUrl) {
+  const e = new THREE.Group(), W = '#8a5c3c';
+  e.add(mesh(cyl(.05, .05, 2.6, 6), W, { pos: [-.55, 1.25, .12], rot: [-.12, 0, .12] }));
+  e.add(mesh(cyl(.05, .05, 2.6, 6), W, { pos: [.55, 1.25, .12], rot: [-.12, 0, -.12] }));
+  e.add(mesh(cyl(.04, .04, 2.4, 6), W, { pos: [0, 1.15, -.35], rot: [.32, 0, 0] }));
+  const frame = new THREE.Group(); frame.position.set(0, 1.95, .2); frame.rotation.x = -.1;
+  frame.add(mesh(rbox(1.9, 1.5, .12, .05), '#d9a95b', { mat: { roughness: .45, metalness: .25 } }));
+  const photoMat = new THREE.MeshStandardMaterial({ color: '#f3c8d2', roughness: .6 });
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.22), photoMat); photo.position.z = .07; frame.add(photo);
+  const url = coverUrl(a); if (url) coverTexture(url, 1.62 / 1.22, photoMat);
+  e.add(frame);
+  e.add(mesh(box(1.3, .08, .2), W, { pos: [0, 1.15, .28] }));
+  return e;
+}
+function fillGallery(albums, coverUrl) {
+  if (!galleryFrames) return;
+  galleryFrames.traverse(o => o.geometry?.dispose?.()); galleryFrames.clear();
+  tappables = tappables.filter(o => !(o.userData.island === 'memory' && o.userData.act === 'album'));
+  const list = albums.slice(0, 10), n = list.length;
+  list.forEach((a, i) => {
+    const ang = n === 1 ? Math.PI * 1.5 : Math.PI + .3 + (i / (n - 1)) * (Math.PI - .6), r = 6.8;
+    const e = makeEasel(a, coverUrl);
+    e.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+    e.rotation.y = Math.atan2(-e.position.x, -e.position.z);
+    building = 'memory'; tappable(e, 'album', a.title.length > 22 ? a.title.slice(0, 21) + '…' : a.title, { id: a.id, labelH: 3.2, small: true }); building = 'home';
+    galleryFrames.add(e);
+  });
+  if (!n) {
+    const e = makeEasel({}, () => null); e.position.set(0, 0, -6.8);
+    building = 'memory'; tappable(e, 'newAlbum', '+ Add our first album', { labelH: 3.2, small: true }); building = 'home';
+    galleryFrames.add(e);
+  }
+}
+
+// ---------- Travel island ----------
+function latLngTo(lat, lng, r) {
+  const phi = (lng + 180) / 360 * Math.PI * 2, th = (90 - lat) / 180 * Math.PI;
+  return new THREE.Vector3(-Math.cos(phi) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(phi) * Math.sin(th) * r);
+}
+function globeTexture() {
+  const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#a9def7'); g.addColorStop(.5, '#7cc8ee'); g.addColorStop(1, '#a9def7');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 2;
+  for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(i * W / 12, 0); x.lineTo(i * W / 12, H); x.stroke(); }
+  for (let j = 1; j < 6; j++) { x.beginPath(); x.moveTo(0, j * H / 6); x.lineTo(W, j * H / 6); x.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const img = new Image();
+  img.onload = () => {
+    const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
+    mx.drawImage(img, 0, 0, W, H);
+    mx.globalCompositeOperation = 'source-in';
+    const lg = mx.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, '#f4f8f7'); lg.addColorStop(.18, '#b9dfa2'); lg.addColorStop(.5, '#a8d68f'); lg.addColorStop(.82, '#b9dfa2'); lg.addColorStop(1, '#f4f8f7');
+    mx.fillStyle = lg; mx.fillRect(0, 0, W, H);
+    x.shadowColor = 'rgba(40,80,60,.35)'; x.shadowBlur = 6; x.drawImage(m, 0, 0); t.needsUpdate = true;
+  };
+  img.src = '/vendor/land-mask.png';
+  return t;
+}
+function makePalm(h = 3) {
+  const p = new THREE.Group();
+  for (let i = 0; i < 6; i++) p.add(mesh(cyl(.13 - i * .01, .15 - i * .01, h / 6 + .02, 8), i % 2 ? '#a9784f' : '#946543', { pos: [Math.sin(i * .3) * .08 * i, h / 12 + i * h / 6, 0] }));
+  for (let k = 0; k < 6; k++) {
+    const leaf = mesh(sph(.9, 10, 6), '#6fbf73', { scale: [1, .12, .32], mat: { flatShading: true } });
+    const holder = new THREE.Group(); holder.position.set(.4, h, 0); holder.rotation.y = k / 6 * Math.PI * 2;
+    leaf.position.set(.75, -.18, 0); leaf.rotation.z = -.35; holder.add(leaf); p.add(holder);
+  }
+  [[.5, .1], [.3, -.15], [.35, .2]].forEach(([dx, dz]) => p.add(mesh(sph(.13, 10, 8), '#7a5233', { pos: [dx, h - .15, dz] })));
+  return p;
+}
+function buildTravel() {
+  const g = new THREE.Group(); g.position.copy(ISLANDS.travel.c);
+  g.add(makeIslandBase(ISLANDS.travel.r, 7));
+  // sandy beach corner
+  const sand = new THREE.Mesh(new THREE.CircleGeometry(4, 40), mat('#f3e0b5')); sand.rotation.x = -Math.PI / 2; sand.position.set(-4.6, .04, 3.8); sand.receiveShadow = true; g.add(sand);
+  const p1 = makePalm(3.4); p1.position.set(-5.6, 0, 3.2); p1.rotation.y = .4; g.add(p1);
+  const p2 = makePalm(2.6); p2.position.set(-3.6, 0, 5.4); p2.rotation.y = 2; g.add(p2);
+  // pedestal + globe
+  const ped = new THREE.Group();
+  ped.add(mesh(cyl(1.5, 1.8, .4, 32), '#c58a52', { pos: [0, .2, 0] }), mesh(cyl(.35, .6, 1.4, 20), '#b07a52', { pos: [0, 1.1, 0] }));
+  ped.add(mesh(new THREE.TorusGeometry(3.35, .08, 8, 64, Math.PI * 1.2), '#d9a95b', { pos: [0, 4.6, 0], rot: [0, Math.PI / 2, -.4 - Math.PI * .1], mat: { metalness: .5, roughness: .35 } }));
+  g.add(ped);
+  const tilt = new THREE.Group(); tilt.position.set(0, 4.6, 0); tilt.rotation.z = .41; g.add(tilt);
+  globeSpin = tappable(new THREE.Group(), 'globe', null);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(3.1, 64, 48), new THREE.MeshStandardMaterial({ map: globeTexture(), roughness: .55 }));
+  globe.castShadow = true; globeSpin.add(globe);
+  globePins = new THREE.Group(); globeSpin.add(globePins);
+  globeSpin.rotation.y = -2.2; // start with Asia facing you
+  tilt.add(globeSpin);
+  // a little plane looping around the globe
+  travelPlane = new THREE.Group();
+  const pl = new THREE.Group(); pl.position.set(4.3, 0, 0);
+  pl.add(mesh(cap(.12, .5), '#ffffff', { rot: [Math.PI / 2, 0, 0] }), mesh(box(.9, .04, .22), '#d6546f', { pos: [0, 0, 0] }), mesh(box(.32, .04, .12), '#d6546f', { pos: [0, 0, -.34] }), mesh(box(.04, .2, .12), '#d6546f', { pos: [0, .1, -.34] }));
+  pl.rotation.y = 0; travelPlane.add(pl); travelPlane.position.set(0, 4.6, 0); travelPlane.rotation.z = .25; g.add(travelPlane);
+  // suitcases
+  const cases = new THREE.Group(); cases.position.set(4.6, 0, 3.6); cases.rotation.y = -.5;
+  cases.add(mesh(rbox(1.2, .8, .45, .08), '#d6546f', { pos: [0, .4, 0] }), mesh(rbox(.9, .6, .4, .07), '#8fd3f4', { pos: [.05, 1.1, 0] }), mesh(rbox(.6, .45, .35, .06), '#f9d48a', { pos: [0, 1.62, 0] }));
+  cases.add(mesh(new THREE.TorusGeometry(.14, .03, 6, 12, Math.PI), '#3a2a30', { pos: [0, 1.85, 0] }));
+  g.add(cases);
+  // signpost
+  signposts = new THREE.Group(); signposts.position.set(5.6, 0, -1.4); signposts.rotation.y = -.35; g.add(signposts);
+  // "no places yet" hint
+  noPlacesSign = new THREE.Group(); noPlacesSign.position.set(0, 0, 2.4);
+  building = 'travel'; tappable(noPlacesSign, 'noPlaces', '📍 Add a place to an album to pin it here', { labelH: 1.2, small: true }); building = 'home';
+  noPlacesSign.add(mesh(cyl(.05, .05, .9, 6), '#8a5c3c', { pos: [0, .45, 0] }), mesh(rbox(.7, .45, .06, .03), '#fff6ea', { pos: [0, .95, 0] }));
+  g.add(noPlacesSign);
+  return g;
+}
+function makeSignpost(names) {
+  signposts.traverse(o => o.geometry?.dispose?.()); signposts.clear();
+  signposts.add(mesh(cyl(.08, .1, 3.2, 8), '#8a5c3c', { pos: [0, 1.6, 0] }));
+  names.slice(0, 3).forEach((n, i) => {
+    const short = n.split(',')[0];
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .42), new THREE.MeshStandardMaterial({
+      map: textTexture(short, { w: 512, h: 128, bg: ['#f6a5b5', '#8fd3f4', '#f9d48a'][i], fg: '#2c2226', font: '700 56px Inter, system-ui, sans-serif', radius: 24 }), side: THREE.DoubleSide }));
+    b.position.set(i % 2 ? -.7 : .7, 2.8 - i * .55, .05); b.rotation.y = i % 2 ? .25 : -.15; signposts.add(b);
+  });
+}
+function fillGlobe(albums) {
+  if (!globePins) return;
+  globePins.traverse(o => o.geometry?.dispose?.()); globePins.clear();
+  tappables = tappables.filter(o => !(o.userData.island === 'travel' && o.userData.act === 'album'));
+  const placed = albums.filter(a => a.lat != null && a.lng != null);
+  const cols = ['#d6546f', '#ff9e6b', '#8a7bd1', '#4fae6d', '#3b8fd6'];
+  placed.forEach((a, i) => {
+    const pin = new THREE.Group(), n = latLngTo(a.lat, a.lng, 1).normalize();
+    pin.position.copy(n.clone().multiplyScalar(3.1));
+    pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    pin.add(mesh(cyl(.025, .025, .5, 6), '#6b4a3a', { pos: [0, .25, 0] }));
+    pin.add(mesh(sph(.14, 14, 10), cols[i % cols.length], { pos: [0, .55, 0], mat: { roughness: .3 } }));
+    building = 'travel'; tappable(pin, 'album', `${(a.place || '').split(',')[0]} · ${a.title}`.slice(0, 40), { id: a.id, labelH: .9, small: true, globePin: true }); building = 'home';
+    globePins.add(pin);
+  });
+  if (noPlacesSign) noPlacesSign.visible = !placed.length;
+  if (noPlacesSign) noPlacesSign.userData.island = placed.length ? 'hidden' : 'travel';
+  const names = [...new Set(placed.map(a => a.place))];
+  makeSignpost(names.length ? names : ['Singapore', 'Tokyo, Japan', 'Paris, France']);
+}
+const _n = new THREE.Vector3(), _c = new THREE.Vector3();
+function pinFacing(pin) {
+  pin.getWorldPosition(_v); globeSpin.getWorldPosition(_c);
+  _n.copy(_v).sub(_c).normalize();
+  return _n.dot(_c.copy(camera.position).sub(_v).normalize()) > .15;
+}
+
+function buildIslands() {
+  scene.add(lights.sun.target);
+  flyBtn?.remove();
+  flyBtn = document.createElement('button'); flyBtn.type = 'button'; flyBtn.className = 'w3-flybtn'; flyBtn.textContent = '🎈 Take a ride';
+  flyBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  flyBtn.onclick = e => { e.stopPropagation(); if (flyMenu) { flyMenu.remove(); flyMenu = null; } else if (!flight) showFlyMenu(); };
+  container.append(flyBtn);
+  building = 'memory'; world.add(buildMemoryLane());
+  building = 'travel'; world.add(buildTravel());
+  building = 'home';
+}
+
+// ---------- the balloon ride ----------
+function showFlyMenu() {
+  flyMenu?.remove();
+  flyMenu = document.createElement('div'); flyMenu.className = 'w3-fly';
+  const h = document.createElement('p'); h.className = 'w3-fly-title'; h.textContent = 'Where to? 🎈'; flyMenu.append(h);
+  for (const k of Object.keys(ISLANDS)) {
+    if (k === island) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'w3-fly-btn'; b.textContent = ISLANDS[k].name;
+    b.onclick = e => { e.stopPropagation(); flyMenu.remove(); flyMenu = null; startFlight(k); };
+    flyMenu.append(b);
+  }
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'w3-fly-cancel'; c.textContent = 'Not now';
+  c.onclick = e => { e.stopPropagation(); flyMenu.remove(); flyMenu = null; };
+  flyMenu.append(c);
+  flyMenu.addEventListener('pointerdown', e => e.stopPropagation());
+  container.append(flyMenu);
+}
+function startFlight(dest) {
+  if (flight || dest === island) return;
+  walking = null;
+  balloon.add(avatars); avatars.position.set(0, -2.5, 0); avatars.rotation.set(0, 0, 0);
+  avatars.userData.base = .3; avatars.scale.setScalar(.3);
+  const from = balloon.position.clone(), to = dockFor(dest);
+  const mid = from.clone().lerp(to, .5); mid.y = Math.max(from.y, to.y) + 10;
+  flight = { from, mid, to, dest, start: clock.elapsedTime, dur: reduced() ? .01 : 4.6 };
+  cam.idle = 0; cam.tr = Math.max(cam.tr, 26);
+}
+function land() {
+  const dest = flight.dest; flight = null; island = dest; dock.copy(dockFor(dest));
+  world.add(avatars); avatars.userData.base = 1; avatars.scale.setScalar(1);
+  if (dest === 'home') { setAvatarT(STOPS.rest); facing(avatars, curT, -1); avatars.rotation.y += Math.PI * .15; }
+  else { avatars.position.copy(spawnFor(dest)); avatars.rotation.set(0, 0, 0); }
+  hopAt = clock.elapsedTime;
+  if (flyBtn) flyBtn.textContent = dest === 'home' ? '🎈 Take a ride' : '🎈 Fly somewhere';
+  aimSun(); fit(); cam.goal.copy(cam.home);
+  const [x, y] = screenOf(avatars, 2.4); window.FX?.hearts(x, y, 10, ['💕', '✨', '🎈']);
+}
+function updateIslands(dt, t, calm) {
+  if (flight) {
+    const k = Math.min(1, (t - flight.start) / flight.dur), e = ease(k), u = 1 - e;
+    balloon.position.set(
+      u * u * flight.from.x + 2 * u * e * flight.mid.x + e * e * flight.to.x,
+      u * u * flight.from.y + 2 * u * e * flight.mid.y + e * e * flight.to.y,
+      u * u * flight.from.z + 2 * u * e * flight.mid.z + e * e * flight.to.z);
+    balloon.rotation.y += dt * .4;
+    cam.goal.set(balloon.position.x, balloon.position.y - 6, balloon.position.z);
+    if (k >= 1) land();
+  }
+  if (calm) return;
+  if (globeSpin) globeSpin.rotation.y += dt * (t < globeBoost ? 1.6 : (hovered?.userData.globePin ? 0 : .07));
+  if (travelPlane) travelPlane.rotation.y += dt * .5;
+  if (fountainWater) {
+    fountainWater.position.y = .58 + Math.sin(t * 2) * .015;
+    const f = fountainWater.parent, boost = t < fountainBoost ? 1.6 : 1;
+    f.children.forEach(d => {
+      if (d.userData.drop === undefined) return;
+      const ph = (t * .9 * boost + d.userData.drop / 10) % 1, a = d.userData.drop / 10 * Math.PI * 2;
+      d.position.set(Math.cos(a) * (.2 + ph * 1.2 * boost), 2.1 + Math.sin(ph * Math.PI) * .9 * boost - ph * 1.2, Math.sin(a) * (.2 + ph * 1.2 * boost));
+    });
+  }
+}
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
