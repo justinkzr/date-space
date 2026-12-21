@@ -302,7 +302,6 @@ function makeClock() {
     const rim = mesh(new THREE.TorusGeometry(.53, .06, 8, 40), '#7d6fc4', { pos: [x, 3.1, z], rot: [0, ry, 0], cast: false }); c.add(rim);
   });
   drawClock();
-  glow(c, [0, 3.1, 1.25], { color: '#ffe3a8', max: 4, dist: 5, bulb: false, halo: 2.2 });
   glow(c, [0, 1.25, .95], { color: '#ffc979', max: 4, dist: 5, halo: 1.3 }).bulb.scale.setScalar(.55);
   const top = glow(c, [0, 5.95, 0], { color: '#ffd36b', max: 3, dist: 6, halo: 1.6 }); top.bulb.scale.setScalar(.75);
   return c;
@@ -1592,7 +1591,7 @@ function applyGlows() {
     g.halo.visible = n > 0; g.halo.material.opacity = n * (here ? .55 : .95); g.halo.scale.setScalar(g.haloSize * (here ? 1 : 2.6));
     if (g.pool) { g.pool.visible = n > 0 && !here; g.pool.material.opacity = n * .85; }
   }
-  clockFaces.forEach(m => { m.emissive.set(n ? '#fff1c9' : '#000'); m.emissiveIntensity = n * .9; });
+  clockFaces.forEach(m => { m.emissive.set(n ? '#ffe7b0' : '#000'); m.emissiveIntensity = n * .38; });
   if (balloonEnv) { balloonEnv.emissive.set('#ff8a4a'); balloonEnv.emissiveIntensity = n * .22; }
   if (globeMat) { globeMat.emissive.set(n ? '#fff4d6' : '#000'); globeMat.emissiveIntensity = n * .35; }
 }
