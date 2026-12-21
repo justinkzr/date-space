@@ -126,7 +126,47 @@ ${flowers}
     <rect x="-7" y="-70" width="14" height="70" rx="4" fill="#8a5c3c"/>
     <g class="canopy"><circle cx="0" cy="-96" r="40" fill="#7fb47a"/><circle cx="-28" cy="-80" r="26" fill="#8cc286"/><circle cx="30" cy="-82" r="28" fill="#74a96f"/>
       <circle cx="-14" cy="-104" r="5" fill="#f6a5b5"/><circle cx="18" cy="-94" r="5" fill="#f6a5b5"/><circle cx="-2" cy="-78" r="5" fill="#f6a5b5"/></g>
-    <g class="swing"><line x1="24" y1="-70" x2="24" y2="-22" stroke="#6b5444" stroke-width="1.5"/><line x1="46" y1="-70" x2="46" y2="-22" stroke="#6b5444" stroke-width="1.5"/><rect x="20" y="-23" width="30" height="5" rx="2" fill="#b9806a"/></g>`;
+    <g class="swing">
+      <line x1="22" y1="-70" x2="22" y2="-22" stroke="#6b5444" stroke-width="1.5"/><line x1="48" y1="-70" x2="48" y2="-22" stroke="#6b5444" stroke-width="1.5"/>
+      <g class="pet nailong" data-pet="nailong">
+        <rect x="16" y="-62" width="38" height="44" fill="transparent"/>
+        <path d="M45 -27 q7 -2 8 -8 q-5 1 -8 3z" fill="#f2c531"/>
+        <path d="M24.5 -24 Q22.5 -38 25 -47 Q27.5 -60 35 -60.5 Q43 -60 45.5 -48 Q48 -37 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
+        <ellipse cx="34" cy="-32" rx="6.2" ry="6.8" fill="#fbf0d2"/>
+        <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
+        <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
+        <path d="M32.2 -45.6 Q35.2 -45 38.2 -45.6 Q37.6 -42 35.2 -41.8 Q32.8 -42 32.2 -45.6Z" fill="#d6505f"/>
+        <path d="M33.2 -43.2 q2 1 4 0" stroke="#f3a3ad" stroke-width=".9" fill="none"/>
+        <ellipse cx="24" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(-25 24 -38)"/>
+        <ellipse cx="46" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(25 46 -38)"/>
+        <g class="kick"><ellipse cx="30" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/><ellipse cx="40" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/>
+          <path d="M27.5 -20 l1 1.4 M29.8 -19.4 l.3 1.6 M37.5 -20 l1 1.4 M39.8 -19.4 l.3 1.6" stroke="#8a5a3c" stroke-width=".7"/></g>
+      </g>
+      <rect x="18" y="-23" width="34" height="5" rx="2" fill="#b9806a"/>
+    </g>
+    <g class="pet pup" data-pet="pup" transform="translate(9 0)">
+      <rect x="52" y="-34" width="34" height="36" fill="transparent"/>
+      <g class="pup-hop">
+        <path class="pup-tail" d="M79 -12 q8 -6 6 -15 q-3 5 -8 9z" fill="#b8742f"/>
+        <ellipse cx="71" cy="-9" rx="11" ry="8" fill="#fbf8f3" stroke="#e8ddd2" stroke-width=".8"/>
+        <path d="M70 -16 q6 -3 10 2 q-4 4 -10 2z" fill="#b8742f" opacity=".9"/>
+        <rect x="62" y="-5" width="4.5" height="7" rx="2.2" fill="#fbf8f3" stroke="#e8ddd2" stroke-width=".6"/>
+        <rect x="67.5" y="-5" width="4.5" height="7" rx="2.2" fill="#fbf8f3" stroke="#e8ddd2" stroke-width=".6"/>
+        <rect x="74" y="-5" width="4.5" height="7" rx="2.2" fill="#f4efe8" stroke="#e8ddd2" stroke-width=".6"/>
+        <g class="pup-head">
+          <circle cx="60" cy="-20" r="9.5" fill="#fbf8f3" stroke="#e8ddd2" stroke-width=".8"/>
+          <path d="M53 -27 Q57 -30.5 60 -29.5 L60 -23 Q56 -20 52.5 -21 Z" fill="#b8742f"/>
+          <path d="M67 -27 Q63 -30.5 60 -29.5 L60 -23 Q64 -20 67.5 -21 Z" fill="#a9662a"/>
+          <path d="M58.6 -29.6 Q60 -24 61.4 -29.6Z" fill="#fbf8f3"/>
+          <g class="pup-ears"><ellipse cx="51.5" cy="-18.5" rx="3.6" ry="7.2" fill="#a9662a" transform="rotate(14 51.5 -18.5)"/>
+            <ellipse cx="68.5" cy="-18.5" rx="3.6" ry="7.2" fill="#a9662a" transform="rotate(-14 68.5 -18.5)"/></g>
+          <circle cx="56.6" cy="-21" r="1.5" fill="#1c1410"/><circle cx="63.4" cy="-21" r="1.5" fill="#1c1410"/>
+          <circle cx="57" cy="-21.5" r=".45" fill="#fff"/><circle cx="63.8" cy="-21.5" r=".45" fill="#fff"/>
+          <ellipse cx="60" cy="-16.3" rx="2.4" ry="1.8" fill="#141414"/>
+          <path d="M58 -13.6 q2 1.4 4 0" stroke="#7a5a4a" stroke-width=".8" fill="none" stroke-linecap="round"/>
+        </g>
+      </g>
+    </g>`;
   const LAMP = `
     <rect x="-2.5" y="-74" width="5" height="74" fill="#5b5560"/><path d="M-10 -74 h20 l-4 -12 h-12z" fill="#5b5560"/>
     <circle cy="-70" r="6" class="bulb"/><circle cy="-66" r="46" fill="url(#glowG)" class="lamp-glow"/>`;
@@ -270,6 +310,22 @@ ${flowers}
       FX.hearts(r.left + r.width / 2, r.top + 10, 10);
       return;
     }
+    const pet = e.target.closest('[data-pet]');
+    if (pet) {
+      const r = pet.getBoundingClientRect(), cx = r.left + r.width / 2;
+      if (pet.dataset.pet === 'nailong') {
+        const tree = pet.closest('.tree');
+        tree.classList.add('wheee'); setTimeout(() => tree.classList.remove('wheee'), 3200);
+        bubble('wheee! 💛', cx, r.top);
+        FX.hearts(cx, r.top + 10, 6, ['💛', '✨', '💛']);
+      } else {
+        pet.classList.remove('yip'); void pet.getBoundingClientRect(); pet.classList.add('yip');
+        setTimeout(() => pet.classList.remove('yip'), 1600);
+        bubble('woof! 🐾', cx, r.top);
+        FX.hearts(cx, r.top + 6, 5, ['🐾', '💗', '🐾']);
+      }
+      return;
+    }
     const lm = e.target.closest('.lm'); if (!lm) return;
     const act = lm.dataset.act;
     const body = lm.querySelector('.lm-body');
@@ -284,6 +340,15 @@ ${flowers}
     if (act === 'surprise') { const r = lm.getBoundingClientRect(); FX.hearts(r.left + r.width / 2, r.top + r.height / 2, 8, ['✨', '⭐', '💫']); return setTimeout(() => handlers.surprise?.(), 350); }
     await walkTo(+lm.dataset.x); hop();
     setTimeout(() => handlers[act]?.(), 280);
+  }
+
+  // Little speech bubble above a point on screen
+  function bubble(text, x, y) {
+    const b = document.createElement('div');
+    b.className = 'fx-bubble'; b.textContent = text;
+    b.style.left = x + 'px'; b.style.top = y + 'px';
+    document.body.append(b);
+    setTimeout(() => b.remove(), 1500);
   }
 
   // Albums as polaroid pins along the road, oldest first: our journey so far.

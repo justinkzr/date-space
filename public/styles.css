@@ -736,3 +736,40 @@ body.home-mode .scene-hud { top: calc(var(--header-h, 68px) + 1vh); }
   body.home-mode .scene-wrap { height: 100vh; height: 100dvh; }
   body.home-mode .scene-hud { top: calc(var(--header-h, 60px) - 4px); }
 }
+
+/* ---------- Nailong on the swing & the pup ---------- */
+.scene .pet { cursor: pointer; }
+.scene .swing { animation: swing 2.6s ease-in-out infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(11deg); } }
+.scene .tree.swinging .swing { animation-duration: 1.1s; }
+.scene .tree.wheee .swing { animation: wheee .8s ease-in-out infinite; }
+@keyframes wheee { 0%, 100% { transform: rotate(-26deg); } 50% { transform: rotate(26deg); } }
+.scene .kick { animation: kick 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes kick { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translate(1.5px, -1.5px) rotate(-8deg); } }
+
+.scene .pup-hop { animation: pupplay 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes pupplay {
+  0%, 60%, 100% { transform: translateY(0); }
+  66% { transform: translateY(-7px) rotate(-4deg); }
+  72% { transform: translateY(0) scale(1.04, .96); }
+  78% { transform: translateY(-5px) rotate(3deg); }
+  84% { transform: translateY(0); }
+}
+.scene .pup-tail { animation: wag .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 0 100%; }
+@keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.scene .pup-head { animation: tilt 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 80%; }
+@keyframes tilt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 45% { transform: rotate(-9deg); } 60% { transform: rotate(0); } }
+.scene .pup.yip .pup-hop { animation: yip .5s cubic-bezier(.3, 1.6, .5, 1) 2; }
+@keyframes yip { 40% { transform: translateY(-12px) rotate(-6deg); } }
+.scene .pup.yip .pup-tail { animation-duration: .12s; }
+.scene .pup-ears { animation: flop 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 20%; }
+@keyframes flop { 0%, 60%, 100% { transform: none; } 66% { transform: scaleY(.85) translateY(-1px); } 78% { transform: scaleY(.88); } }
+.scene.t-night .pet { filter: brightness(.85); }
+
+.fx-bubble {
+  position: fixed; z-index: 101; transform: translate(-50%, -100%); pointer-events: none;
+  background: #fff; color: var(--ink); font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(60, 30, 40, .18); animation: bubble 1.5s cubic-bezier(.3, 1.6, .5, 1) forwards;
+}
+.fx-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+@keyframes bubble { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -110%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -140%); } }
