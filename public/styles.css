@@ -709,3 +709,30 @@ button:focus, [role="button"]:focus, .tab:focus { outline: none; }
   main { padding-bottom: 90px; }
   .home-fab { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 12px 16px 12px 13px; }
 }
+
+/* ---------- floating, see-through header ---------- */
+.top {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+  background: transparent !important; border-bottom: 0 !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  pointer-events: none; padding: 14px 20px;
+}
+.top > * { pointer-events: auto; }
+.brand, .me {
+  background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .65);
+  backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 2px 10px rgba(60, 30, 40, .08);
+}
+.brand { padding: 7px 14px 7px 10px; border-radius: 999px; gap: 8px; }
+.me { width: 40px; height: 40px; }
+main { padding-top: calc(var(--header-h, 68px) + 14px); }
+body.home-mode main { padding-top: 0; }
+body.home-mode .scene-wrap { height: 100vh; height: 100dvh; }
+body.home-mode .scene-hud { top: calc(var(--header-h, 68px) + 1vh); }
+@media (max-width: 640px) {
+  .top { padding: 10px 14px; }
+  .brand { padding: 7px 10px; }
+  main { padding-top: calc(var(--header-h, 60px) + 8px); }
+  body.home-mode .scene-wrap { height: 100vh; height: 100dvh; }
+  body.home-mode .scene-hud { top: calc(var(--header-h, 60px) - 4px); }
+}
