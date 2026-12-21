@@ -14,7 +14,7 @@ let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, 
 let clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
-const R = 12; // island radius
+const R = 13.8; // island radius
 
 // ---------- helpers ----------
 const mat = (color, o = {}) => {
@@ -111,7 +111,7 @@ function makeIsland() {
 }
 
 // ---------- road ----------
-const ROAD_PTS = [[-11.4, 4.6], [-7.5, 3.6], [-4, 5.2], [-.5, 3.4], [2.8, 1.6], [5.6, 2.6], [8.2, .6], [9.6, -1.2]];
+const ROAD_PTS = [[-13.2, 5.0], [-11.4, 4.6], [-7.5, 3.6], [-4, 5.2], [-.5, 3.4], [2.8, 1.6], [5.6, 2.6], [8.2, .6], [9.6, -1.2]];
 function roadCurve() {
   return new THREE.CatmullRomCurve3(ROAD_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'catmullrom', .5);
 }
@@ -464,7 +464,7 @@ function makeAvatars() {
 }
 
 // ---------- layout on the island ----------
-const STOPS = { tree: .05, lamp: .2, clock: .44, ideas: .8, house: .95, rest: .86 };
+const STOPS = { tree: .12, lamp: .26, clock: .48, ideas: .815, house: .955, rest: .87 };
 let curT = STOPS.rest, walking = null;
 function placeOnRoad(obj, t, side, off = 1.7) {
   const p = curve.getPointAt(t), tg = curve.getTangentAt(t);
@@ -568,7 +568,7 @@ let drag = null, pointers = new Map(), pinch0 = 0, moved = 0;
 function fitDistance() {
   const aspect = container.clientWidth / Math.max(1, container.clientHeight);
   const v = THREE.MathUtils.degToRad(camera.fov) / 2, hfov = Math.atan(Math.tan(v) * aspect);
-  const need = (aspect < .8 ? 10.5 : R + 2.5) / Math.tan(Math.min(v, hfov));
+  const need = (aspect < .8 ? 11 : R + 1.6) / Math.tan(Math.min(v, hfov));
   return THREE.MathUtils.clamp(need * (aspect < .8 ? 1 : .84), 20, 80);
 }
 function updateCamera(dt) {
@@ -791,7 +791,7 @@ function setAlbums(albums, coverUrl) {
   const list = albums.slice(0, 7);
   const items = list.length ? list : [null];
   items.forEach((a, i) => {
-    const t = .28 + (items.length === 1 ? .2 : i * (.42 / (items.length - 1)));
+    const t = .34 + (items.length === 1 ? .18 : i * (.38 / (items.length - 1)));
     const p = makePin(a, coverUrl, i);
     placeOnRoad(p, t, i % 2 ? -1 : 1, 1.55);
     p.rotation.y = cam.theta * 0 + (i % 2 ? .2 : -.2);
@@ -855,7 +855,7 @@ function freeSpot(i, rMin, rMax, keep) {
 function keepOut() {
   const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [3.2, -2.1, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
-  if (season.xmas) k.push([5.5, 7.4, 2.8]);
+  if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
   for (const p of pinsGroup?.children || []) k.push([p.position.x, p.position.z, 1.1]);
   return k;
@@ -1007,12 +1007,12 @@ function applyExtras() {
   // a flower for every date you've done
   const keep = keepOut(), cols = ['#ff7fa0', '#ffd166', '#c3a6f0', '#ffffff', '#ff9e6b', '#8fd3f4'];
   for (let i = 0; i < Math.min(growth.done, 40); i++) {
-    const s = freeSpot(i, 5, 11, keep); if (!s) continue;
+    const s = freeSpot(i, 5, 12.4, keep); if (!s) continue;
     const f = makeTulip(cols[i % cols.length]); f.position.set(s[0], 0, s[1]); f.rotation.y = i; extras.add(f); keep.push([s[0], s[1], .7]);
   }
   // a little tree for every album
   for (let i = 0; i < Math.min(growth.albums, 8); i++) {
-    const s = freeSpot(i + 50, 8.4, 10.8, keep); if (!s) continue;
+    const s = freeSpot(i + 50, 8.6, 12.4, keep); if (!s) continue;
     const t = makeSmallTree(i); t.position.set(s[0], 0, s[1]); extras.add(t); keep.push([s[0], s[1], 2]);
   }
 
@@ -1027,7 +1027,7 @@ function applyExtras() {
     fairyLights(refs.tree, tp);
     [him, her].forEach(h => { const x = hat('santa'); h.add(x); seasonal.push(x); });
     // a Christmas tree with presents underneath
-    const xt = new THREE.Group(); xt.position.set(5.5, 0, 7.4); xt.rotation.y = -.4; xt.scale.setScalar(1.15);
+    const xt = new THREE.Group(); xt.position.set(2.2, 0, -10.6); xt.rotation.y = .2; xt.scale.setScalar(1.25);
     xt.add(mesh(cyl(.18, .24, .7, 10), '#7a4e30', { pos: [0, .35, 0] }));
     const pine = ['#3f8f5a', '#46a064', '#4fae6d'];
     [[1.55, 1.5, .9], [1.25, 1.3, 1.85], [.92, 1.1, 2.7], [.55, .85, 3.4]].forEach(([r, h, y], k) =>
