@@ -181,9 +181,11 @@ ${flowers}
   const SKIN = '#f4d3b9';
   function avatarHim() {
     return `<g class="person him">
-      <g class="leg l1"><rect x="-8" y="-25" width="7" height="25" rx="3.5" fill="#3a3340"/></g>
-      <g class="leg l2"><rect x="1" y="-25" width="7" height="25" rx="3.5" fill="#3a3340"/></g>
-      <path d="M-15 -22 Q-16 -52 0 -54 Q16 -52 15 -22 Z" fill="#1f1b22"/>
+      <g class="leg l1"><rect x="-8" y="-25" width="7" height="25" rx="3.5" fill="#4f74a8"/><line x1="-4.5" y1="-22" x2="-4.5" y2="-3" stroke="#3f6090" stroke-width=".7"/><ellipse cx="-4.5" cy="-1" rx="5" ry="2.6" fill="#f2f0ec" stroke="#d8d2ca" stroke-width=".6"/></g>
+      <g class="leg l2"><rect x="1" y="-25" width="7" height="25" rx="3.5" fill="#4a6ea2"/><line x1="4.5" y1="-22" x2="4.5" y2="-3" stroke="#3f6090" stroke-width=".7"/><ellipse cx="4.5" cy="-1" rx="5" ry="2.6" fill="#f2f0ec" stroke="#d8d2ca" stroke-width=".6"/></g>
+      <path d="M-15.5 -25 L15.5 -25 L15.5 -21 L-15.5 -21 Z" fill="#4f74a8"/>
+      <path d="M-15 -22 Q-16 -52 0 -54 Q16 -52 15 -22 Z" fill="#f7f5f1" stroke="#dcd5cb" stroke-width="1"/>
+      <path d="M-5 -53 Q0 -49 5 -53" stroke="#dcd5cb" stroke-width="1.2" fill="none"/>
       <rect x="11" y="-50" width="6" height="22" rx="3" fill="${SKIN}" transform="rotate(-8 14 -50)"/>
       <rect x="-19" y="-49" width="6" height="22" rx="3" fill="${SKIN}" transform="rotate(28 -16 -49)"/>
       <rect x="-3" y="-57" width="6" height="6" fill="${SKIN}"/>
@@ -199,9 +201,11 @@ ${flowers}
   function avatarHer() {
     return `<g class="person her">
       <path d="M-17 -70 Q-21 -42 -15 -30 L15 -30 Q21 -42 17 -70 Z" fill="#171213"/>
-      <g class="leg l1"><rect x="-7" y="-23" width="6.5" height="23" rx="3.2" fill="#3a3340"/></g>
-      <g class="leg l2"><rect x="1" y="-23" width="6.5" height="23" rx="3.2" fill="#3a3340"/></g>
-      <path d="M-14 -20 Q-15 -48 0 -50 Q15 -48 14 -20 Z" fill="#1f1b22"/>
+      <g class="leg l1"><rect x="-6.5" y="-23" width="5.5" height="23" rx="2.75" fill="${SKIN}"/><ellipse cx="-3.8" cy="-1" rx="4.4" ry="2.3" fill="#2a2228"/></g>
+      <g class="leg l2"><rect x="1" y="-23" width="5.5" height="23" rx="2.75" fill="${SKIN}"/><ellipse cx="3.8" cy="-1" rx="4.4" ry="2.3" fill="#2a2228"/></g>
+      <path d="M-12.5 -32 L12.5 -32 L18 -12 Q0 -8.5 -18 -12 Z" fill="#eaa4b4"/>
+      <path d="M-6 -31 L-8.5 -10.5 M0 -31 L0 -10 M6 -31 L8.5 -10.5" stroke="#d68798" stroke-width=".9"/>
+      <path d="M-14 -30 Q-15 -48 0 -50 Q15 -48 14 -30 Z" fill="#1f1b22"/>
       <path d="M-12 -46 q-3 10 -1 22" stroke="#6b4a3a" stroke-width="2" fill="none"/>
       <rect x="10" y="-46" width="5.5" height="21" rx="2.75" fill="${SKIN}" transform="rotate(-30 13 -46)"/>
       <rect x="-16" y="-46" width="5.5" height="20" rx="2.75" fill="${SKIN}" transform="rotate(8 -13 -46)"/>
