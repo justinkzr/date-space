@@ -46,6 +46,29 @@ const Scene = (() => {
     return h < 5.5 ? 'night' : h < 9 ? 'morning' : h < 17 ? 'day' : h < 19.5 ? 'evening' : 'night';
   }
 
+  // Soft "clay" look: highlight on the top-left rim, shade on the bottom-right rim, and a drop shadow.
+  function clayFilter(id, dim, night) {
+    const src = dim < 1
+      ? `<feComponentTransfer in="SourceGraphic" result="src"><feFuncR type="linear" slope="${dim}"/><feFuncG type="linear" slope="${dim}"/><feFuncB type="linear" slope="${dim}"/></feComponentTransfer>`
+      : '<feOffset in="SourceGraphic" result="src"/>';
+    return `<filter id="${id}" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">
+      ${src}
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>
+      <feOffset in="b" dx="-2" dy="-2.6" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="rimS"/>
+      <feFlood flood-color="#2c1420" flood-opacity="${night ? .38 : .24}"/><feComposite in2="rimS" operator="in" result="inS"/>
+      <feOffset in="b" dx="1.6" dy="2" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="rimH"/>
+      <feFlood flood-color="#fff" flood-opacity="${night ? .14 : .42}"/><feComposite in2="rimH" operator="in" result="inH"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b2"/><feOffset in="b2" dx="2.5" dy="5" result="o3"/>
+      <feFlood flood-color="#2c1420" flood-opacity="${night ? .3 : .18}"/><feComposite in2="o3" operator="in" result="drop"/>
+      <feMerge><feMergeNode in="drop"/><feMergeNode in="src"/><feMergeNode in="inS"/><feMergeNode in="inH"/></feMerge>
+    </filter>`;
+  }
+  const layer = name => root.querySelector('.L-' + name);
+  function groundShadow(g, rx, cy = 0, op = .14) {
+    g.insertBefore(svgEl('ellipse', { cx: 0, cy, rx, ry: rx * .2, fill: '#1d1418', opacity: op, class: 'gshadow' }), g.firstChild);
+    return g;
+  }
+
   // ---------- static art ----------
   function art(tod) {
     const night = tod === 'night';
@@ -66,7 +89,25 @@ const Scene = (() => {
   </linearGradient>
   <radialGradient id="glowG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
   <clipPath id="pinClip"><rect x="-17" y="-17" width="34" height="34" rx="2"/></clipPath>
+  ${clayFilter('clay', 1, night)}
+  ${clayFilter('clayDim', night ? .72 : tod === 'evening' ? .92 : 1, night)}
+  <filter id="puff" x="-20%" y="-30%" width="140%" height="160%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/><feOffset in="b" dy="-5" result="o"/>
+    <feComposite in="SourceAlpha" in2="o" operator="out" result="rim"/>
+    <feFlood flood-color="${night ? '#000' : '#b9a9c9'}" flood-opacity=".35"/><feComposite in2="rim" operator="in" result="sh"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
+  </filter>
+  <linearGradient id="hillShade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity="${night ? .04 : .16}"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#14261a" stop-opacity="${night ? .3 : .2}"/>
+  </linearGradient>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${night ? '#1b2456' : '#fff'}" stop-opacity="0"/>
+    <stop offset=".7" stop-color="${night ? '#1b2456' : '#fff'}" stop-opacity="${night ? .35 : .28}"/>
+    <stop offset="1" stop-color="${night ? '#1b2456' : '#fff'}" stop-opacity="0"/>
+  </linearGradient>
 </defs>
+<g class="L L-sky" data-d=".25">
 <g class="stars">${stars}</g>
 ${night
     ? `<g class="moon" transform="translate(1080 90)"><mask id="moonM"><circle r="34" fill="#fff"/><circle cx="14" cy="-8" r="30" fill="#000"/></mask><circle r="44" fill="#fdf3d6" opacity=".12"/><g mask="url(#moonM)"><circle r="34" fill="#fdf3d6"/><circle cx="-14" cy="10" r="4" fill="#efe2bb"/></g></g>`
@@ -75,12 +116,25 @@ ${night
   ${[[0, 70, 1, 0], [1, 150, .7, -40], [2, 40, .85, -80], [3, -120, .9, -20], [4, -280, .75, -60], [5, -450, 1, -100]].map(([k, y, s, d]) =>
     `<g class="cloud" style="animation-duration:${70 + k * 25}s;animation-delay:${d}s"><g transform="translate(0 ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="18"/><ellipse cx="-26" cy="4" rx="26" ry="14"/><ellipse cx="28" cy="2" rx="30" ry="15"/><ellipse cx="4" cy="-12" rx="26" ry="16"/></g></g>`).join('')}
 </g>
-<path class="hill far" d="M0 340 Q 180 250 400 320 T 820 290 T 1200 300 V600 H0Z"/>
-<path class="hill near" d="M0 420 Q 260 350 560 410 T 1200 380 V600 H0Z"/>
+</g>
+<g class="L L-far" data-d=".5">
+<path class="hill far" d="M-120 352 L0 340 Q 180 250 400 320 T 820 290 T 1200 300 L1320 306 V720 H-120Z"/>
+<path d="M-120 352 L0 340 Q 180 250 400 320 T 820 290 T 1200 300 L1320 306 V720 H-120Z" fill="url(#hillShade)"/>
+<path d="M-120 352 L0 340 Q 180 250 400 320 T 820 290 T 1200 300 L1320 306" class="rim"/>
+</g>
+<rect x="-150" y="250" width="1500" height="200" fill="url(#haze)" class="haze"/>
+<g class="L L-near" data-d=".75">
+<path class="hill near" d="M-120 432 L0 420 Q 260 350 560 410 T 1200 380 L1320 386 V720 H-120Z"/>
+<path d="M-120 432 L0 420 Q 260 350 560 410 T 1200 380 L1320 386 V720 H-120Z" fill="url(#hillShade)"/>
+<path d="M-120 432 L0 420 Q 260 350 560 410 T 1200 380 L1320 386" class="rim"/>
 ${flowers}
+</g>
+<g class="L L-front" data-d="1">
+<path d="${roadD}" class="road-shadow" transform="translate(0 6)"/>
 <path d="${roadD}" class="road-edge"/>
 <path d="${roadD}" class="road"/>
 <path d="${roadD}" class="road-line"/>
+</g>
 `;
   }
 
@@ -116,7 +170,6 @@ ${flowers}
     <g class="flag"><rect x="18" y="-62" width="3" height="24" fill="#6b6b6b"/><rect x="21" y="-62" width="14" height="9" fill="#d6546f"/></g>
     <g class="letter"><rect x="-13" y="-62" width="20" height="14" rx="2" fill="#fff" stroke="#e0cfc2"/><path d="M-13 -62 l10 8 l10 -8" fill="none" stroke="#e0cfc2"/></g>`;
   const CLOCK = `
-    <path d="M-70 26 Q-44 2 -18 -1 Q0 -3 18 -1 Q44 2 70 26 Z" class="hill far"/>
     <rect x="-22" y="-92" width="44" height="92" fill="#f3e6d6" stroke="#d8c3ad" stroke-width="2"/>
     <path d="M-30 -90 L0 -126 L30 -90 Z" fill="#7d6bb8"/>
     <circle cy="-62" r="15" fill="#fff" stroke="#7d6bb8" stroke-width="3"/>
@@ -232,16 +285,19 @@ ${flowers}
     root.innerHTML = art(tod);
 
     // places
-    root.append(landmark('tree', 95, roadY(95) - 26, TREE, null, 0, 'tree'));
-    root.append(landmark('lamp', 255, roadY(255) - 26, LAMP, null, 0, 'lamp'));
+    const front = layer('front');
+    front.append(groundShadow(landmark('tree', 95, roadY(95) - 26, TREE, null, 0, 'tree'), 46, 1));
+    front.append(groundShadow(landmark('lamp', 255, roadY(255) - 26, LAMP, null, 0, 'lamp'), 12, 1));
     const deco = svgEl('g', { class: 'balloon-deco', transform: 'translate(560 140)', 'aria-hidden': 'true' });
     deco.innerHTML = `<g class="balloon-float">${BALLOON}</g>`;
-    root.append(deco);
-    root.append(landmark('clock', 690, 338, CLOCK, 'Our plans', 26, 'calendar'));
-    root.append(landmark('mailbox', 985, roadY(985) - 24, MAILBOX, 'Date ideas', 18, 'ideas'));
-    root.append(landmark('house', 1088, 437, HOUSE, 'Memories', 22, 'memories'));
+    layer('sky').append(deco);
+    const knoll = svgEl('path', { d: 'M620 364 Q646 340 672 337 Q690 335 708 337 Q734 340 760 364 Z', class: 'hill far' });
+    layer('far').append(knoll);
+    layer('far').append(groundShadow(landmark('clock', 690, 338, CLOCK, 'Our plans', 26, 'calendar'), 22, 1, .12));
+    front.append(groundShadow(landmark('mailbox', 985, roadY(985) - 24, MAILBOX, 'Date ideas', 18, 'ideas'), 18, 1));
+    front.append(groundShadow(landmark('house', 1088, 437, HOUSE, 'Memories', 22, 'memories'), 96, 2, .16));
 
-    root.append(svgEl('g', { class: 'pins' }));
+    front.append(svgEl('g', { class: 'pins' }));
 
     // the two of us
     avatars = svgEl('g', { class: 'avatars', tabindex: 0, role: 'button', 'aria-label': 'Us' });
@@ -255,13 +311,52 @@ ${flowers}
     const tags = avatars.querySelector('.name-tags');
     tags.append(svgEl('text', { x: -36, y: -96, 'text-anchor': 'end', class: 'name-tag' }, names[1] || ''));
     tags.append(svgEl('text', { x: 8, y: -100, 'text-anchor': 'start', class: 'name-tag' }, names[0] || ''));
-    root.append(avatars);
+    front.append(avatars);
     curLen = lenAtX(REST_X);
     place(curLen, 1);
 
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(e); } });
     tickClock(); clearInterval(clockTimer); clockTimer = setInterval(tickClock, 30000);
+    startParallax();
+  }
+
+  // ---------- parallax: layers drift at different depths ----------
+  // Computer: follows the mouse. Phone: background layers lag behind as you swipe.
+  let px = 0, py = 0, tx = 0, ty = 0, scrollU = 0, rafId = 0, scroller = null, lastKey = '';
+  function startParallax() {
+    scroller = root.closest('.scene-scroll');
+    if (!startParallax.bound) {
+      startParallax.bound = true;
+      addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2;
+      }, { passive: true });
+      document.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+    }
+    cancelAnimationFrame(rafId); lastKey = '';
+    const layers = [...root.querySelectorAll('.L')].map(g => ({ g, d: +g.dataset.d }));
+    const haze = root.querySelector('.haze');
+    const tick = t => {
+      rafId = requestAnimationFrame(tick);
+      if (!root.isConnected || document.hidden || !root.clientWidth) return;
+      if (FX.reduced()) return;
+      // gentle idle sway so it feels alive even when nothing moves
+      const sway = matchMedia('(pointer: fine)').matches;
+      const ix = sway ? Math.sin(t / 4200) * .18 : 0, iy = sway ? Math.cos(t / 5300) * .12 : 0;
+      px += ((tx + ix) - px) * .06; py += ((ty + iy) - py) * .06;
+      const unitsPerPx = W / root.clientWidth;
+      scrollU = scroller && scroller.scrollWidth > scroller.clientWidth + 4 ? scroller.scrollLeft * unitsPerPx : 0;
+      // skip frames where nothing moved (keeps phones cool)
+      const key = `${px.toFixed(3)},${py.toFixed(3)},${scrollU.toFixed(1)}`;
+      if (key === lastKey) return; lastKey = key;
+      for (const { g, d } of layers) {
+        const x = -px * 18 * d + scrollU * (1 - d) * .12, y = -py * 7 * d;
+        g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+      }
+      if (haze) haze.setAttribute('transform', `translate(${(-px * 11 + scrollU * .07).toFixed(2)} ${(-py * 4).toFixed(2)})`);
+    };
+    rafId = requestAnimationFrame(tick);
   }
 
   function tickClock() {

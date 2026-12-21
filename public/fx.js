@@ -79,7 +79,7 @@ const FX = (() => {
       if (!card) return;
       const r = card.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `perspective(800px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) translateY(-3px)`;
+      card.style.transform = `perspective(800px) rotateX(${(-py * 12).toFixed(2)}deg) rotateY(${(px * 15).toFixed(2)}deg) translateY(-6px) scale(1.02)`;
       card.style.setProperty('--gx', `${(px + 0.5) * 100}%`);
       card.style.setProperty('--gy', `${(py + 0.5) * 100}%`);
       card.classList.add('tilting');

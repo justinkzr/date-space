@@ -776,3 +776,66 @@ body.home-mode .scene-hud { top: calc(var(--header-h, 68px) + 1vh); }
 .scene .balloon-deco { pointer-events: none; }
 .scene .balloon-float { animation: float 6s ease-in-out infinite; }
 .scene.t-night .balloon-float { opacity: .75; filter: brightness(.7); }
+
+/* ================= 2.5D: clay scene ================= */
+.scene .lm-body, .scene .avatars .av-flip { filter: url(#clay); }
+.scene .tree .lm-body, .scene .mailbox .lm-body, .scene .balloon-float { filter: url(#clayDim); }
+.scene.t-night .tree .lm-body, .scene.t-night .mailbox .lm-body,
+.scene.t-evening .tree .lm-body { filter: url(#clayDim); }
+.scene.t-night .balloon-float { filter: url(#clayDim); opacity: .8; }
+.scene.t-night .pet { filter: none; }
+.scene .pin-card { filter: url(#clay); }
+.scene .cloud > g { filter: url(#puff); }
+.scene .rim { fill: none; stroke: #fff; stroke-width: 2.5; stroke-opacity: .45; stroke-linecap: round; }
+.scene.t-night .rim { stroke-opacity: .12; }
+.scene .road-shadow { fill: none; stroke: #2c1420; stroke-opacity: .1; stroke-width: 58; stroke-linecap: round; stroke-linejoin: round; }
+.scene .road-edge { stroke-width: 56; }
+.scene .gshadow { pointer-events: none; }
+.scene .L { will-change: transform; }
+
+/* ================= 2.5D: clay UI ================= */
+:root {
+  --clay: inset 0 2px 1px rgba(255, 255, 255, .95), inset 0 -4px 8px rgba(150, 90, 100, .07),
+          0 2px 3px rgba(60, 30, 40, .06), 0 14px 30px -8px rgba(80, 40, 55, .2);
+  --clay-hi: inset 0 2px 1px rgba(255, 255, 255, .95), inset 0 -4px 8px rgba(150, 90, 100, .07),
+          0 4px 6px rgba(60, 30, 40, .07), 0 24px 44px -10px rgba(80, 40, 55, .28);
+  --shadow: var(--clay);
+}
+.idea, .cal, .agenda, .album, .polaroid, .modal-card, .login-card { box-shadow: var(--clay); }
+.idea, .cal, .agenda, .album { border-radius: 22px; }
+.tilt.tilting { box-shadow: var(--clay-hi); }
+.album:hover { box-shadow: var(--clay-hi); }
+
+.btn {
+  border-radius: 14px;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), 0 4px 0 var(--ledge, #e3d3c6), 0 8px 16px -6px rgba(80, 40, 55, .25);
+  transform: translateY(0);
+}
+.btn.primary {
+  --ledge: #a8364f;
+  background: linear-gradient(180deg, #e46a83, var(--rose) 60%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .35), 0 4px 0 var(--ledge), 0 10px 20px -6px rgba(214, 84, 111, .45);
+}
+.btn.primary:hover { background: linear-gradient(180deg, #e8768e, var(--rose) 60%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .35), 0 5px 0 var(--ledge), 0 14px 24px -6px rgba(214, 84, 111, .5); }
+.btn.ghost { background: linear-gradient(180deg, #fff, var(--paper)); }
+.btn:hover { transform: translateY(-1px); }
+.btn:active, .btn.primary:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .3), 0 1px 0 var(--ledge, #e3d3c6), 0 3px 6px -2px rgba(80, 40, 55, .2);
+}
+.chip { box-shadow: inset 0 1px 0 #fff, 0 3px 0 #eadcd0, 0 6px 12px -6px rgba(80, 40, 55, .2); }
+.chip.active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 3px 0 #000, 0 6px 12px -6px rgba(0, 0, 0, .35); }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #eadcd0; }
+.brand, .me { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), 0 8px 22px -6px rgba(60, 30, 40, .25) !important; }
+.home-fab { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .7), 0 4px 0 #e3d3c6, 0 14px 28px -8px rgba(60, 30, 40, .3) !important; }
+.home-fab:active { transform: translateY(3px); }
+
+input, textarea, select, .select { box-shadow: inset 0 2px 4px rgba(80, 40, 55, .07); }
+
+/* pages float in with depth */
+.panel { perspective: 1400px; }
+.panel.enter:not(#tab-home) { animation: none; }
+@keyframes depthIn { from { opacity: 0; transform: translateY(22px) rotateX(8deg) scale(.97); } to { opacity: 1; transform: none; } }
+.panel.enter:not(#tab-home) > * { animation: depthIn .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 0; }
+.panel.enter > *:nth-child(2) { animation-delay: .06s; } .panel.enter > *:nth-child(3) { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { .panel.enter:not(#tab-home) > * { animation: none; } }
