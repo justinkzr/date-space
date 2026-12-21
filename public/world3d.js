@@ -6,7 +6,7 @@ const TOD = {
   morning: { top: '#ffc4ad', bottom: '#fff3e4', sun: '#ffe2b8', sunI: 2.6, hemiSky: '#ffe9dc', hemiGround: '#b5d9a8', hemiI: 1.7, sunPos: [-22, 14, 10], fog: '#fde6d8' },
   day:     { top: '#8fc8f2', bottom: '#e9f6ff', sun: '#fff6e0', sunI: 2.9, hemiSky: '#eef6ff', hemiGround: '#b8dcaa', hemiI: 1.75, sunPos: [10, 26, 12], fog: '#e3f1fb' },
   evening: { top: '#8a74c4', bottom: '#f7b9a8', sun: '#ffb48a', sunI: 2.5, hemiSky: '#f3d4ee', hemiGround: '#b3c9a6', hemiI: 1.65, sunPos: [22, 13, 10], fog: '#e8b7b6' },
-  night:   { top: '#0b1233', bottom: '#2d376f', sun: '#b9c6ff', sunI: .7, hemiSky: '#6c7bc8', hemiGround: '#2c4446', hemiI: .95, sunPos: [16, 22, -14], fog: '#262f62' },
+  night:   { top: '#18215a', bottom: '#4a5596', sun: '#cfd8ff', sunI: 1.7, hemiSky: '#a4b1f0', hemiGround: '#566f74', hemiI: 1.55, sunPos: [16, 22, 14], fog: '#3a4583' },
 };
 
 let renderer, scene, camera, container, labelLayer, raf = 0, clock, handlers = {}, names = ['Me', 'You'];
@@ -535,7 +535,7 @@ function applyTod() {
     const col = night ? '#5b66a3' : tod === 'evening' ? '#f8dbe3' : '#ffffff';
     m.material.color.set(col); m.material.emissive.set(col); m.material.emissiveIntensity = night ? .25 : .55;
   }));
-  renderer.toneMappingExposure = night ? 1.05 : 1;
+  renderer.toneMappingExposure = night ? 1.12 : 1;
 }
 
 // ---------- labels (HTML pills that follow 3D points) ----------
