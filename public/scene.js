@@ -131,14 +131,16 @@ ${flowers}
       <g class="pet nailong" data-pet="nailong">
         <rect x="16" y="-62" width="38" height="44" fill="transparent"/>
         <path d="M45 -27 q7 -2 8 -8 q-5 1 -8 3z" fill="#f2c531"/>
-        <path d="M24.5 -24 Q22.6 -36 24.2 -45 C 23 -62.5 47 -62.5 45.8 -45 Q47.6 -36 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
-        <ellipse cx="34" cy="-32" rx="6.2" ry="6.8" fill="#fbf0d2"/>
+        <path d="M25 -24 Q23 -33 26.5 -39.5 Q34.5 -44 42.5 -39.5 Q46.5 -33 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
+        <ellipse cx="35" cy="-30.5" rx="6" ry="6.2" fill="#fbf0d2"/>
+        <ellipse cx="35" cy="-38.6" rx="9.5" ry="2.2" fill="#d9a826" opacity=".55"/>
+        <path d="M22.8 -45 C 21 -63.5 48.6 -63.5 46.8 -45 Q46 -39 34.8 -39 Q23.6 -39 22.8 -45 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
         <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
         <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
         <path d="M32.2 -45.6 Q35.2 -45 38.2 -45.6 Q37.6 -42 35.2 -41.8 Q32.8 -42 32.2 -45.6Z" fill="#d6505f"/>
         <path d="M33.2 -43.2 q2 1 4 0" stroke="#f3a3ad" stroke-width=".9" fill="none"/>
-        <ellipse cx="24" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(-25 24 -38)"/>
-        <ellipse cx="46" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(25 46 -38)"/>
+        <ellipse cx="25.2" cy="-33" rx="2.5" ry="3.8" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".6" transform="rotate(-25 25.2 -33)"/>
+        <ellipse cx="45.2" cy="-33" rx="2.5" ry="3.8" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".6" transform="rotate(25 45.2 -33)"/>
         <g class="kick"><ellipse cx="30" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/><ellipse cx="40" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/>
           <path d="M27.5 -20 l1 1.4 M29.8 -19.4 l.3 1.6 M37.5 -20 l1 1.4 M39.8 -19.4 l.3 1.6" stroke="#8a5a3c" stroke-width=".7"/></g>
       </g>
