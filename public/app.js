@@ -644,7 +644,8 @@ function layoutHome() {
 }
 addEventListener('resize', () => { layoutHome(); scrollSceneToUs(); });
 // Home world: real 3D (Three.js) by default, the 2.5D drawing as a switchable fallback.
-let view = localStorage.getItem('ds-view') || '3d', W3 = null;
+let view = '3d', W3 = null; // 2D is only a fallback when 3D can't run
+localStorage.removeItem('ds-view');
 const can3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 function sceneHandlers() {
   return {
@@ -662,7 +663,6 @@ function mountScene() {
   const is3d = view === '3d' && can3d();
   $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod + (is3d ? ' is-3d' : '');
   $('#sceneScroll').hidden = is3d; $('#world3d').hidden = !is3d;
-  $('#viewToggle').textContent = is3d ? '🖼️ 2D view' : '🧊 3D view';
   $('#helpText').textContent = is3d ? 'Drag to spin · tap around our little world ✨' : 'Tap around our little world ✨';
   $('#helpPhone').hidden = is3d;
   $('#growHint').hidden = !is3d;
@@ -695,10 +695,6 @@ function updateScene() {
     W3.setNotes(unreadNotes().length);
   }
 }
-$('#viewToggle').onclick = () => {
-  view = view === '3d' ? '2d' : '3d'; localStorage.setItem('ds-view', view);
-  mountScene(); updateScene(); requestAnimationFrame(scrollSceneToUs);
-};
 function scrollSceneToUs() {
   const sc = $('#sceneScroll');
   if (sc.scrollWidth > sc.clientWidth + 4) sc.scrollLeft = Scene.avatarFrac() * sc.scrollWidth - sc.clientWidth / 2;
