@@ -1031,7 +1031,8 @@ function applyExtras() {
     xt.add(mesh(cyl(.18, .24, .7, 10), '#7a4e30', { pos: [0, .35, 0] }));
     const pine = ['#3f8f5a', '#46a064', '#4fae6d'];
     [[1.55, 1.5, .9], [1.25, 1.3, 1.85], [.92, 1.1, 2.7], [.55, .85, 3.4]].forEach(([r, h, y], k) =>
-      xt.add(mesh(new THREE.ConeGeometry(r, h, 18), pine[k % 3], { pos: [0, y, 0] })));
+      xt.add(mesh(new THREE.ConeGeometry(r, h, 18), pine[k % 3], { pos: [0, y, 0] }),
+             mesh(new THREE.ConeGeometry(r * .5, h * .5, 18), '#fbfdff', { pos: [0, y + h * .25 + .01, 0], cast: false })));
     // golden star
     const st = new THREE.Shape();
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + Math.PI / 2, r = k % 2 ? .13 : .3; k ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -1059,6 +1060,7 @@ function applyExtras() {
     extras.add(xt);
     fairyLights(xt, xl);
   }
+  setSnowy(!!season.xmas);
   if (season.newyear) fx.nextFirework = 0.01;
   if (season.cny) {
     [[.6, 2.6, .1], [1.1, 2.75, -.1], [-.9, 3.1, .9]].forEach(p => { const l = lantern(); l.position.set(...p); refs.tree.add(l); seasonal.push(l); });
@@ -1128,6 +1130,44 @@ function updateExtras(dt, t, calm) {
     return true;
   });
 }
+// ---------- a snowy island in December ----------
+const SNOW_GROUND = { '#a8db94': '#eef4f2', '#93c683': '#e2ece8', '#a9d79a': '#f4f8f7', '#a2d293': '#f1f6f5' };
+let snowy = false;
+function setSnowy(on) {
+  for (const [green, white] of Object.entries(SNOW_GROUND)) mat(green).color.set(on ? white : green);
+  snowy = on;
+  if (!on) return;
+  const caps = [];
+  world.traverse(o => {
+    if (!o.isMesh || o.userData.snow) return;
+    const type = o.geometry?.type, p = o.geometry?.parameters;
+    if (type === 'IcosahedronGeometry') caps.push([o, () => new THREE.SphereGeometry(p.radius * 1.04, 20, 10, 0, Math.PI * 2, 0, Math.PI * .34)]);
+  });
+  const snowMat = new THREE.MeshStandardMaterial({ color: '#fbfdff', roughness: .9 });
+  for (const [o, geo] of caps) {
+    const c = new THREE.Mesh(geo(), snowMat); c.userData.snow = true; c.castShadow = false;
+    c.position.copy(o.position); c.position.y += .02; c.scale.copy(o.scale);
+    o.parent.add(c); seasonal.push(c);
+  }
+  // snow on the house roof (upper part of both slopes), the clock tower roof, and a little on the mailbox & postbox
+  const sh = new THREE.Shape(); sh.moveTo(-2.05, .45); sh.lineTo(0, 2.12); sh.lineTo(2.05, .45); sh.lineTo(-2.05, .45);
+  const roofSnow = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4.05, bevelEnabled: true, bevelThickness: .12, bevelSize: .14, bevelSegments: 3 }), snowMat);
+  roofSnow.geometry.translate(0, 0, -2.025); roofSnow.position.set(0, 3.0, 0); roofSnow.userData.snow = true;
+  refs.house.add(roofSnow); seasonal.push(roofSnow);
+  const chim = new THREE.Mesh(cyl(.3, .3, .1, 12), snowMat); chim.position.set(1.25, 5.13, -.6); chim.scale.set(1, 1, 1); refs.house.add(chim); seasonal.push(chim);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.72, .85, 4), snowMat); cone.position.set(0, 5.5, 0); cone.rotation.y = Math.PI / 4; refs.clk.add(cone); seasonal.push(cone);
+  [[refs.mb, [0, 2.12, 0], [.4, .05, .6]], [refs.post, [0, 2.16, 0], [.46, .07, .46]]].forEach(([obj, pos, sc]) => {
+    if (!obj) return; const c = new THREE.Mesh(sph(1, 16, 8), snowMat); c.position.set(...pos); c.scale.set(...sc); obj.add(c); seasonal.push(c);
+  });
+  // little snow drifts on the grass
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.39996 + .4, r = 2 + (i * 53 % 100) / 100 * (R - 3), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (roadDist(x, z) < 1.5) continue;
+    const d = new THREE.Mesh(sph(.5 + (i % 3) * .2, 14, 8), snowMat); d.scale.y = .22; d.position.set(x, 0, z); d.receiveShadow = true;
+    extras.add(d);
+  }
+}
+
 function setGrowth(g) { growth = { ...growth, ...g }; applyExtras(); }
 function setSeason(sn) { season = sn || {}; applyExtras(); }
 
