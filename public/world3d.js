@@ -178,7 +178,7 @@ function makeTree() {
   return t;
 }
 // Nailong plush: one smooth egg shape (tall dome head flowing into a pear body),
-// big green eyes set wide, open pink smile, cream belly, stubby arms and feet with brown claws.
+// big dark eyes set wide, open pink smile, cream belly, stubby arms and feet with brown claws.
 const NL_PROFILE = [[0, 0], [.34, .02], [.5, .12], [.56, .3], [.55, .5], [.5, .7], [.47, .86], [.49, 1.0], [.52, 1.18], [.5, 1.38], [.42, 1.6], [.28, 1.78], [.1, 1.87], [0, 1.88]];
 const NL_Z = .86; // front-to-back squash
 function nlRadius(y) {
@@ -202,12 +202,12 @@ function makeNailong() {
   // cream belly: a big soft oval on the lower front
   const belly = mesh(sph(.3, 28, 20), '#fbf0d6', { scale: [1, 1.22, .34], cast: false });
   belly.position.set(...onNailong(-.02, .46, -.06)); belly.rotation.x = -.12; n.add(belly);
-  // eyes: wide apart, green iris ring, black pupil, a tiny shine
+  // eyes: wide apart, dark eyes with a white rim and a tiny shine
   [-1, 1].forEach(sd => {
     const [x, y, z] = onNailong(sd * .28, 1.2, 0);
     const eye = new THREE.Group(); eye.position.set(x, y, z); eye.rotation.y = sd * .5;
     eye.add(mesh(sph(.135, 20, 14), '#f7f6ef', { scale: [1, 1.05, .35], cast: false }));
-    eye.add(mesh(sph(.115, 20, 14), '#43a04a', { scale: [1, 1.05, .35], pos: [0, 0, .012], cast: false }));
+    eye.add(mesh(sph(.115, 20, 14), '#1e1a1d', { scale: [1, 1.05, .35], pos: [0, 0, .012], cast: false }));
     eye.add(mesh(sph(.07, 16, 12), '#111111', { scale: [1, 1.05, .35], pos: [0, 0, .024], cast: false }));
     eye.add(mesh(sph(.018, 8, 6), '#ffffff', { pos: [-.022 * sd, .03, .04], cast: false }));
     n.add(eye);

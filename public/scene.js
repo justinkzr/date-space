@@ -187,8 +187,8 @@ ${flowers}
         <path d="M45 -27 q7 -2 8 -8 q-5 1 -8 3z" fill="#f2c531"/>
         <path d="M24.5 -24 Q22.6 -36 24.2 -45 C 23 -62.5 47 -62.5 45.8 -45 Q47.6 -36 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
         <ellipse cx="34" cy="-32" rx="6.2" ry="6.8" fill="#fbf0d2"/>
-        <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
-        <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
+        <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#1e1a1d"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
+        <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#1e1a1d"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
         <path d="M32.2 -45.6 Q35.2 -45 38.2 -45.6 Q37.6 -42 35.2 -41.8 Q32.8 -42 32.2 -45.6Z" fill="#d6505f"/>
         <path d="M33.2 -43.2 q2 1 4 0" stroke="#f3a3ad" stroke-width=".9" fill="none"/>
         <ellipse cx="24" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(-25 24 -38)"/>
