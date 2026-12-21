@@ -736,6 +736,3 @@ body.home-mode .scene-hud { top: calc(var(--header-h, 68px) + 1vh); }
   body.home-mode .scene-wrap { height: 100vh; height: 100dvh; }
   body.home-mode .scene-hud { top: calc(var(--header-h, 60px) - 4px); }
 }
-/* she leans in, cheek to cheek, like the selfie */
-.scene .her-tilt { transform: rotate(7deg); transform-box: fill-box; transform-origin: 50% 100%; }
-.scene .avatars.walking .her-tilt { transform: rotate(3deg); }

@@ -140,66 +140,41 @@ ${flowers}
     <path d="M0 -16 L4.5 -5 L16 -5 L7 2.5 L10.5 14 L0 7 L-10.5 14 L-7 2.5 L-16 -5 L-4.5 -5Z" fill="#ffe27a"/>`;
 
   // ---------- avatars ----------
-  const SKIN = '#f3d1b6', SKIN_SH = '#e5b99c';
-  // Justin: tall, thick wavy dark-brown hair with curls on top and over the forehead, black crew-neck tee.
+  const SKIN = '#f4d3b9';
   function avatarHim() {
-    const HAIR = '#2b1f1b';
     return `<g class="person him">
-      <g class="leg l1"><rect x="-9" y="-27" width="7.5" height="27" rx="3.5" fill="#34323c"/><ellipse cx="-5" cy="-1" rx="6" ry="3" fill="#f4f2ef"/></g>
-      <g class="leg l2"><rect x="1.5" y="-27" width="7.5" height="27" rx="3.5" fill="#34323c"/><ellipse cx="5.5" cy="-1" rx="6" ry="3" fill="#f4f2ef"/></g>
-      <rect x="-21" y="-56" width="6.5" height="26" rx="3.2" fill="${SKIN}" transform="rotate(14 -18 -56)"/>
-      <rect x="14.5" y="-56" width="6.5" height="26" rx="3.2" fill="${SKIN}" transform="rotate(-10 18 -56)"/>
-      <path d="M-16.5 -25 L-17.5 -51 Q-17 -60 -8 -61 L8 -61 Q17 -60 17.5 -51 L16.5 -25 Z" fill="#1c1a1f"/>
-      <path d="M-17.5 -51 Q-21 -51 -22 -46 L-17 -44 Z M17.5 -51 Q21 -51 22 -46 L17 -44 Z" fill="#1c1a1f"/>
-      <rect x="-4" y="-67" width="8" height="8" fill="${SKIN_SH}"/>
-      <path d="M-6.5 -61 Q0 -56 6.5 -61" stroke="#2e2b32" stroke-width="2" fill="none"/>
-      <circle cx="-17.5" cy="-80" r="3.6" fill="${SKIN}"/><circle cx="17.5" cy="-80" r="3.6" fill="${SKIN}"/>
-      <ellipse cy="-81" rx="17.5" ry="19" fill="${SKIN}"/>
-      <g fill="${HAIR}">
-        <path d="M-18.5 -80 Q-21 -100 -6 -105 Q4 -109 13 -103 Q21 -98 19 -80 Q17 -90 12 -93 L-12 -93 Q-17 -90 -18.5 -80Z"/>
-        <circle cx="-15" cy="-96" r="7"/><circle cx="-7" cy="-103" r="8"/><circle cx="3" cy="-105" r="8.5"/>
-        <circle cx="12" cy="-100" r="7.5"/><circle cx="17.5" cy="-91" r="5.5"/><circle cx="-19" cy="-88" r="4.5"/>
-        <path d="M-15 -93 Q-15 -85 -9 -84 Q-7 -91 -2 -90 Q-1 -83 5 -84 Q6 -90 11 -90 Q13 -86 16 -87 Q15 -97 3 -98 Q-9 -98 -15 -93Z"/>
-        <path d="M-19 -84 Q-20 -78 -18 -74 L-16.5 -80Z M19 -84 Q20 -78 18 -74 L16.5 -80Z"/>
-      </g>
-      <path d="M-6 -95 q-3 3 -1 6 M4 -97 q-2 3 0 6 M-12 -99 q-2 3 0 5" stroke="#4a372f" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-      <path d="M-11.5 -84.5 q4 -2.4 7.5 -.4 M4 -84.9 q3.6 -2 7.5 .4" stroke="${HAIR}" stroke-width="2.3" fill="none" stroke-linecap="round"/>
-      <ellipse cx="-7.5" cy="-79" rx="2" ry="2.5" fill="#24180f"/><ellipse cx="7.5" cy="-79" rx="2" ry="2.5" fill="#24180f"/>
-      <circle cx="-6.8" cy="-79.9" r=".7" fill="#fff"/><circle cx="8.2" cy="-79.9" r=".7" fill="#fff"/>
-      <path d="M.3 -77 q1.6 3.2 -1 4" stroke="${SKIN_SH}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <path d="M-4.8 -70.5 q4.8 3 9.6 0" stroke="#a9604f" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-      <circle cx="-11.5" cy="-73.5" r="3" fill="#f0a0a8" opacity=".35"/><circle cx="11.5" cy="-73.5" r="3" fill="#f0a0a8" opacity=".35"/>
+      <g class="leg l1"><rect x="-8" y="-25" width="7" height="25" rx="3.5" fill="#3a3340"/></g>
+      <g class="leg l2"><rect x="1" y="-25" width="7" height="25" rx="3.5" fill="#3a3340"/></g>
+      <path d="M-15 -22 Q-16 -52 0 -54 Q16 -52 15 -22 Z" fill="#1f1b22"/>
+      <rect x="11" y="-50" width="6" height="22" rx="3" fill="${SKIN}" transform="rotate(-8 14 -50)"/>
+      <rect x="-19" y="-49" width="6" height="22" rx="3" fill="${SKIN}" transform="rotate(28 -16 -49)"/>
+      <rect x="-3" y="-57" width="6" height="6" fill="${SKIN}"/>
+      <circle cy="-70" r="16" fill="${SKIN}"/>
+      <circle cx="-15.5" cy="-69" r="3.2" fill="${SKIN}"/><circle cx="15.5" cy="-69" r="3.2" fill="${SKIN}"/>
+      <path d="M-17 -70 Q-20 -90 -2 -91 Q19 -93 18 -71 Q15 -79 9 -78 Q6 -86 -1 -79 Q-6 -84 -11 -78 Q-14 -76 -17 -70Z" fill="#2a1e1a"/>
+      <path d="M-4 -82 q-6 2 -6 9 q4 -5 9 -5z" fill="#2a1e1a"/>
+      <circle cx="-5.5" cy="-69" r="1.9" fill="#2a1e1a"/><circle cx="6" cy="-69" r="1.9" fill="#2a1e1a"/>
+      <path d="M-4 -62 q4 3 8 0" stroke="#a5604f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="-10" cy="-64" r="2.6" fill="#f29aa8" opacity=".45"/><circle cx="11" cy="-64" r="2.6" fill="#f29aa8" opacity=".45"/>
     </g>`;
   }
-  // Tammy: long straight black hair past the shoulders, soft curtain bangs, red lip tint, black tee, brown bag strap.
   function avatarHer() {
-    const HAIR = '#141011';
     return `<g class="person her">
-      <path d="M-19 -80 Q-24 -52 -21 -27 Q-11 -23 0 -24 Q11 -23 21 -27 Q24 -52 19 -80 Z" fill="${HAIR}"/>
-      <g class="leg l1"><rect x="-8" y="-25" width="7" height="25" rx="3.3" fill="#3d4256"/><ellipse cx="-4.5" cy="-1" rx="5.5" ry="2.8" fill="#f4f2ef"/></g>
-      <g class="leg l2"><rect x="1" y="-25" width="7" height="25" rx="3.3" fill="#3d4256"/><ellipse cx="4.5" cy="-1" rx="5.5" ry="2.8" fill="#f4f2ef"/></g>
-      <rect x="-18.5" y="-52" width="5.8" height="23" rx="2.9" fill="${SKIN}" transform="rotate(10 -15.5 -52)"/>
-      <rect x="12.7" y="-52" width="5.8" height="23" rx="2.9" fill="${SKIN}" transform="rotate(-12 15.5 -52)"/>
-      <path d="M-14.5 -23 L-15.5 -48 Q-15 -56 -7 -57 L7 -57 Q15 -56 15.5 -48 L14.5 -23 Z" fill="#1c1a1f"/>
-      <path d="M-15.5 -48 Q-19 -48 -19.5 -44 L-15 -42 Z M15.5 -48 Q19 -48 19.5 -44 L15 -42 Z" fill="#1c1a1f"/>
-      <path d="M-9 -57 L12 -30" stroke="#6b4630" stroke-width="2.6" stroke-linecap="round"/>
-      <rect x="9" y="-33" width="11" height="9" rx="2.5" fill="#7a5038"/>
-      <rect x="-3.5" y="-62" width="7" height="7" fill="${SKIN_SH}"/>
-      <ellipse cy="-76" rx="16.5" ry="17.5" fill="${SKIN}"/>
-      <g fill="${HAIR}">
-        <path d="M-18 -76 Q-19.5 -97 0 -97 Q19.5 -97 18 -76 Q17 -85 12 -88 Q6 -90 0 -88 Q-6 -90 -12 -88 Q-17 -85 -18 -76Z"/>
-        <path d="M-15.5 -81 Q-15 -95 0 -96 Q15 -95 15.5 -81 Q12.5 -85.5 9 -83.5 Q5.5 -87.5 1.5 -84.5 Q-2.5 -87.5 -6 -83.8 Q-10.5 -86.5 -15.5 -81Z"/>
-        <path d="M-15.5 -84 Q-17.5 -73 -14.5 -64 Q-13.5 -75 -11.5 -82Z"/>
-        <path d="M15.5 -84 Q17.5 -74 15 -66 Q14 -75 12 -82Z"/>
-        <path d="M-17.5 -80 Q-21.5 -60 -19.5 -38 Q-17 -36 -14.5 -38 Q-16 -56 -14.5 -70 Z"/>
-        <path d="M17.5 -80 Q21.5 -60 19.5 -40 Q17 -38 14.5 -40 Q16 -56 14.5 -70 Z"/>
-      </g>
-      <path d="M-10 -80 q3.3 -2.2 6.6 0 M3.4 -80 q3.3 -2.2 6.6 0" stroke="#3a2a24" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <ellipse cx="-6.8" cy="-74.5" rx="2.1" ry="2.6" fill="#24180f"/><ellipse cx="6.8" cy="-74.5" rx="2.1" ry="2.6" fill="#24180f"/>
-      <circle cx="-6" cy="-75.5" r=".75" fill="#fff"/><circle cx="7.6" cy="-75.5" r=".75" fill="#fff"/>
-      <path d="M.2 -72 q1.3 2.6 -.8 3.3" stroke="${SKIN_SH}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path d="M-3.8 -66.4 Q0 -63.4 3.8 -66.4 Q0 -64.6 -3.8 -66.4Z" fill="#c43d55" stroke="#c43d55" stroke-width="1.2" stroke-linejoin="round"/>
-      <circle cx="-10.5" cy="-69.5" r="3.2" fill="#f29aa8" opacity=".5"/><circle cx="10.5" cy="-69.5" r="3.2" fill="#f29aa8" opacity=".5"/>
+      <path d="M-17 -70 Q-21 -42 -15 -30 L15 -30 Q21 -42 17 -70 Z" fill="#171213"/>
+      <g class="leg l1"><rect x="-7" y="-23" width="6.5" height="23" rx="3.2" fill="#3a3340"/></g>
+      <g class="leg l2"><rect x="1" y="-23" width="6.5" height="23" rx="3.2" fill="#3a3340"/></g>
+      <path d="M-14 -20 Q-15 -48 0 -50 Q15 -48 14 -20 Z" fill="#1f1b22"/>
+      <path d="M-12 -46 q-3 10 -1 22" stroke="#6b4a3a" stroke-width="2" fill="none"/>
+      <rect x="10" y="-46" width="5.5" height="21" rx="2.75" fill="${SKIN}" transform="rotate(-30 13 -46)"/>
+      <rect x="-16" y="-46" width="5.5" height="20" rx="2.75" fill="${SKIN}" transform="rotate(8 -13 -46)"/>
+      <rect x="-3" y="-54" width="6" height="6" fill="${SKIN}"/>
+      <circle cy="-66" r="15" fill="${SKIN}"/>
+      <path d="M-16 -64 Q-17 -86 0 -86 Q17 -86 16 -64 Q14 -74 7 -75 Q2 -72 -3 -76 Q-8 -73 -16 -64Z" fill="#171213"/>
+      <path d="M-16 -66 Q-19 -50 -16 -40" stroke="#171213" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M16 -66 Q19 -50 16 -40" stroke="#171213" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="-5" cy="-65" r="1.9" fill="#2a1e1a"/><circle cx="5.5" cy="-65" r="1.9" fill="#2a1e1a"/>
+      <path d="M-3.5 -58.5 q3.5 2.8 7 0" stroke="#c4475f" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="-9.5" cy="-60" r="2.6" fill="#f29aa8" opacity=".5"/><circle cx="10" cy="-60" r="2.6" fill="#f29aa8" opacity=".5"/>
     </g>`;
   }
 
@@ -231,13 +206,13 @@ ${flowers}
     avatars.innerHTML = `
       <ellipse cx="-13" cy="1" rx="34" ry="5" fill="#000" opacity=".12"/>
       <g class="av-flip"><g class="av-bob">
+        <g transform="translate(-26 0) scale(.94)">${avatarHer()}</g>
         <g>${avatarHim()}</g>
-        <g transform="translate(-32 0) scale(.9)"><g class="her-tilt">${avatarHer()}</g></g>
       </g></g>
       <g class="name-tags"></g>`;
     const tags = avatars.querySelector('.name-tags');
-    tags.append(svgEl('text', { x: -44, y: -100, 'text-anchor': 'end', class: 'name-tag' }, names[1] || ''));
-    tags.append(svgEl('text', { x: 8, y: -112, 'text-anchor': 'start', class: 'name-tag' }, names[0] || ''));
+    tags.append(svgEl('text', { x: -36, y: -96, 'text-anchor': 'end', class: 'name-tag' }, names[1] || ''));
+    tags.append(svgEl('text', { x: 8, y: -100, 'text-anchor': 'start', class: 'name-tag' }, names[0] || ''));
     root.append(avatars);
     curLen = lenAtX(REST_X);
     place(curLen, 1);
@@ -259,7 +234,7 @@ ${flowers}
     avatars.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     avatars.querySelector('.av-flip').setAttribute('transform', `scale(${dir} 1)`);
     const [herTag, hisTag] = avatars.querySelectorAll('.name-tag');
-    herTag.setAttribute('x', dir < 0 ? 44 : -44); herTag.setAttribute('text-anchor', dir < 0 ? 'start' : 'end');
+    herTag.setAttribute('x', dir < 0 ? 36 : -36); herTag.setAttribute('text-anchor', dir < 0 ? 'start' : 'end');
     hisTag.setAttribute('x', dir < 0 ? -8 : 8); hisTag.setAttribute('text-anchor', dir < 0 ? 'end' : 'start');
     avatars.dataset.dir = dir;
   }
