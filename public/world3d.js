@@ -486,7 +486,7 @@ function build() {
   const clk = tappable(makeClock(), 'calendar', 'Our plans', { stop: STOPS.clock }); clk.position.set(-1.2, .9, -5.3); clk.rotation.y = .15; world.add(clk);
   const mb = tappable(makeMailbox(), 'ideas', 'Date ideas', { stop: STOPS.ideas }); placeOnRoad(mb, STOPS.ideas - .015, -1, 1.5); mb.rotation.y = -.5; world.add(mb);
   const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(8.2, 0, -4.6); house.rotation.y = -.35; world.add(house);
-  const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(3.2, 0, -2.1); post.rotation.y = .15; world.add(post);
+  const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(4.5, 0, -4.3); post.rotation.y = .1; world.add(post);
   refs = { tree, lamp, clk, mb, house, post };
   extras = new THREE.Group(); world.add(extras);
   balloon = makeBalloon(); balloon.position.set(-4, 10, -6); world.add(balloon);
@@ -791,7 +791,7 @@ function setAlbums(albums, coverUrl) {
   const list = albums.slice(0, 7);
   const items = list.length ? list : [null];
   items.forEach((a, i) => {
-    const t = .34 + (items.length === 1 ? .18 : i * (.38 / (items.length - 1)));
+    const t = .32 + (items.length === 1 ? .16 : i * (.32 / (items.length - 1)));
     const p = makePin(a, coverUrl, i);
     placeOnRoad(p, t, i % 2 ? -1 : 1, 1.55);
     p.rotation.y = cam.theta * 0 + (i % 2 ? .2 : -.2);
@@ -853,7 +853,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [3.2, -2.1, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
+  const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
