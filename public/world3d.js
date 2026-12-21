@@ -1217,7 +1217,7 @@ const ISLANDS = {
 };
 let balloonFire = null, balloonEnv = null, building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
 const dock = new THREE.Vector3(-4, 10, -6);
-let archBulbs = [], archGlowMats = [], globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
+let paintingMats = [], archBulbs = [], archGlowMats = [], globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
 const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(-4, 10, -6) : new THREE.Vector3(-5.5, 9, -2.5));
 const spawnFor = k => ISLANDS[k].c.clone().add(k === 'memory' ? new THREE.Vector3(0, .05, 6.4) : new THREE.Vector3(2.2, .05, 6));
 
@@ -1258,7 +1258,7 @@ function coverTexture(url, aspect, matRef) {
     t.colorSpace = THREE.SRGBColorSpace;
     const a = t.image.width / t.image.height;
     if (a > aspect) { t.repeat.set(aspect / a, 1); t.offset.set((1 - aspect / a) / 2, 0); } else { t.repeat.set(1, a / aspect); t.offset.set(0, (1 - a / aspect) / 2); }
-    matRef.map = t; matRef.color.set('#ffffff'); matRef.needsUpdate = true;
+    matRef.map = t; if (matRef.userData.glowy) matRef.emissiveMap = t; matRef.color.set('#ffffff'); matRef.needsUpdate = true;
   });
 }
 
@@ -1325,15 +1325,22 @@ function makeEasel(a, coverUrl) {
   const frame = new THREE.Group(); frame.position.set(0, 1.95, .2); frame.rotation.x = -.1;
   frame.add(mesh(rbox(1.9, 1.5, .12, .05), '#d9a95b', { mat: { roughness: .45, metalness: .25 } }));
   const photoMat = new THREE.MeshStandardMaterial({ color: '#f3c8d2', roughness: .6 });
+  photoMat.userData.glowy = true; paintingMats.push(photoMat);
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.22), photoMat); photo.position.z = .07; frame.add(photo);
   const url = coverUrl(a); if (url) coverTexture(url, 1.62 / 1.22, photoMat);
+  // little brass picture lamp over the frame
+  frame.add(mesh(cyl(.025, .025, .34, 6), '#c9a24a', { pos: [0, .86, .1], rot: [.9, 0, 0], cast: false }));
+  frame.add(mesh(cyl(.07, .1, .5, 12), '#c9a24a', { pos: [0, .98, .3], rot: [0, 0, Math.PI / 2], mat: { metalness: .5, roughness: .35 }, cast: false }));
+  const pl = glow(frame, [0, .93, .34], { color: '#ffe3a8', real: false, pool: false, halo: .9 }); pl.bulb.scale.set(2.2, .35, .5);
   e.add(frame);
   e.add(mesh(box(1.3, .08, .2), W, { pos: [0, 1.15, .28] }));
   return e;
 }
 function fillGallery(albums, coverUrl) {
   if (!galleryFrames) return;
-  galleryFrames.traverse(o => o.geometry?.dispose?.()); galleryFrames.clear();
+  const old = new Set(); galleryFrames.traverse(o => { old.add(o); o.geometry?.dispose?.(); }); galleryFrames.clear();
+  for (let i = glows.length - 1; i >= 0; i--) if (old.has(glows[i].halo)) glows.splice(i, 1);
+  paintingMats.length = 0; building = 'memory';
   tappables = tappables.filter(o => !(o.userData.island === 'memory' && o.userData.act === 'album'));
   const list = albums.slice(0, 10), n = list.length;
   list.forEach((a, i) => {
@@ -1341,14 +1348,15 @@ function fillGallery(albums, coverUrl) {
     const e = makeEasel(a, coverUrl);
     e.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
     e.rotation.y = Math.atan2(-e.position.x, -e.position.z);
-    building = 'memory'; tappable(e, 'album', a.title.length > 22 ? a.title.slice(0, 21) + '…' : a.title, { id: a.id, labelH: 3.2, small: true }); building = 'home';
+    tappable(e, 'album', a.title.length > 22 ? a.title.slice(0, 21) + '…' : a.title, { id: a.id, labelH: 3.2, small: true });
     galleryFrames.add(e);
   });
   if (!n) {
     const e = makeEasel({}, () => null); e.position.set(0, 0, -6.8);
-    building = 'memory'; tappable(e, 'newAlbum', '+ Add our first album', { labelH: 3.2, small: true }); building = 'home';
+    tappable(e, 'newAlbum', '+ Add our first album', { labelH: 3.2, small: true });
     galleryFrames.add(e);
   }
+  building = 'home'; if (lights.sun) applyGlows();
 }
 
 // ---------- Travel island ----------
@@ -1550,8 +1558,8 @@ function haloTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   haloTex = new THREE.CanvasTexture(cv); return haloTex;
 }
-function glow(parent, pos, { color = '#ffd98a', max = 8, dist = 8, flicker = 0, bulb = true, halo = 1.5, pool = true, everywhere = false } = {}) {
-  const light = new THREE.PointLight(color, 0, dist, 1.6); light.position.set(...pos); parent.add(light);
+function glow(parent, pos, { color = '#ffd98a', max = 8, dist = 8, flicker = 0, bulb = true, halo = 1.5, pool = true, everywhere = false, real = true } = {}) {
+  const light = new THREE.PointLight(color, 0, dist, 1.6); light.position.set(...pos); if (real) parent.add(light);
   let b = null;
   if (bulb) { b = mesh(sph(.18, 14, 10), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: color, emissiveIntensity: .3 }), { pos, cast: false }); parent.add(b); }
   const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -1599,6 +1607,7 @@ function applyGlows() {
     g.halo.visible = n > 0; g.halo.material.opacity = n * (here ? .55 : .95); g.halo.scale.setScalar(g.haloSize * (here ? 1 : 2.6));
     if (g.pool) { g.pool.visible = n > 0 && !here; g.pool.material.opacity = n * .85; }
   }
+  paintingMats.forEach(m => { m.emissive.set(n ? '#fff2d8' : '#000'); m.emissiveIntensity = n * .55; });
   archGlowMats.forEach(m => { m.emissive.set(n ? '#ffffff' : '#000'); m.emissiveIntensity = n * .45; });
   clockFaces.forEach(m => { m.emissive.set(n ? '#ffe7b0' : '#000'); m.emissiveIntensity = n * .38; });
   if (balloonEnv) { balloonEnv.emissive.set('#ff8a4a'); balloonEnv.emissiveIntensity = n * .22; }
