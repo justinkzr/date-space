@@ -855,6 +855,7 @@ function freeSpot(i, rMin, rMax, keep) {
 function keepOut() {
   const k = [[-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [3.2, -2.1, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
+  if (season.xmas) k.push([5.5, 7.4, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
   for (const p of pinsGroup?.children || []) k.push([p.position.x, p.position.z, 1.1]);
   return k;
@@ -1025,11 +1026,38 @@ function applyExtras() {
     const tp = []; for (let k = 0; k < 22; k++) { const a = k * .9, y = 3.4 + k * .1; tp.push(new THREE.Vector3(Math.cos(a) * 1.95, y, Math.sin(a) * 1.95)); }
     fairyLights(refs.tree, tp);
     [him, her].forEach(h => { const x = hat('santa'); h.add(x); seasonal.push(x); });
-    [['#d63a3a', -1.1, 1.5], ['#6bd47a', -.4, 1.9], ['#6bb6ff', -1.6, 2.2]].forEach(([c, x, z], k) => {
-      const gft = new THREE.Group(); gft.position.set(x, .22, z); gft.rotation.y = k;
-      gft.add(mesh(rbox(.45, .4, .45, .04), c), mesh(box(.47, .41, .08), '#ffd166', { cast: false }), mesh(box(.08, .41, .47), '#ffd166', { cast: false }));
-      refs.tree.add(gft); seasonal.push(gft);
-    });
+    // a Christmas tree with presents underneath
+    const xt = new THREE.Group(); xt.position.set(5.5, 0, 7.4); xt.rotation.y = -.4; xt.scale.setScalar(1.15);
+    xt.add(mesh(cyl(.18, .24, .7, 10), '#7a4e30', { pos: [0, .35, 0] }));
+    const pine = ['#3f8f5a', '#46a064', '#4fae6d'];
+    [[1.55, 1.5, .9], [1.25, 1.3, 1.85], [.92, 1.1, 2.7], [.55, .85, 3.4]].forEach(([r, h, y], k) =>
+      xt.add(mesh(new THREE.ConeGeometry(r, h, 18), pine[k % 3], { pos: [0, y, 0] })));
+    // golden star
+    const st = new THREE.Shape();
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + Math.PI / 2, r = k % 2 ? .13 : .3; k ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const star = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2 }),
+      new THREE.MeshStandardMaterial({ color: '#ffd24a', emissive: '#ffb800', emissiveIntensity: .8, roughness: .3, metalness: .2 }));
+    star.position.set(0, 4.05, -.04); star.name = 'xstar'; xt.add(star); fx.star = star;
+    // baubles
+    const bcols = ['#e0342f', '#ffd166', '#6bb6ff', '#ff9ad5', '#ffffff'];
+    for (let k = 0; k < 18; k++) {
+      const y = .75 + (k / 18) * 2.6, r = 1.45 * (1 - (y - .5) / 3.4) + .02, a = k * 2.4;
+      xt.add(mesh(sph(.1, 12, 10), bcols[k % 5], { pos: [Math.cos(a) * r, y, Math.sin(a) * r], mat: { roughness: .25, metalness: .3 }, cast: false }));
+    }
+    // fairy lights spiralling up
+    const xl = [];
+    for (let k = 0; k < 36; k++) { const u = k / 36, y = .6 + u * 2.9, r = 1.5 * (1 - (y - .45) / 3.5) + .05, a = u * Math.PI * 7; xl.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); }
+    // presents
+    [['#d63a3a', '#ffd166', -.9, .9, .55], ['#6bd47a', '#e0342f', .15, 1.25, .45], ['#6bb6ff', '#ffffff', 1, .7, .6], ['#c3a6f0', '#ffd166', -.2, -1.1, .5], ['#ff9ad5', '#ffffff', .9, -.6, .4]]
+      .forEach(([c, rib, x, z, sz], k) => {
+        const gft = new THREE.Group(); gft.position.set(x, sz * .45, z); gft.rotation.y = k * .7;
+        gft.add(mesh(rbox(sz, sz * .9, sz, .04), c));
+        gft.add(mesh(box(sz + .02, sz * .9 + .01, .07), rib, { cast: false }), mesh(box(.07, sz * .9 + .01, sz + .02), rib, { cast: false }));
+        [-1, 1].forEach(sd => gft.add(mesh(new THREE.TorusGeometry(.09, .03, 6, 12), rib, { pos: [sd * .08, sz * .45 + .05, 0], rot: [0, 0, sd * .7], cast: false })));
+        xt.add(gft);
+      });
+    extras.add(xt);
+    fairyLights(xt, xl);
   }
   if (season.newyear) fx.nextFirework = 0.01;
   if (season.cny) {
@@ -1058,6 +1086,7 @@ function applyExtras() {
 }
 function updateExtras(dt, t, calm) {
   if (envelope?.visible) { envelope.position.y = 2.3 + Math.sin(t * 2.4) * .12; envelope.rotation.y = Math.sin(t * 1.2) * .4; }
+  if (fx.star) { fx.star.material.emissiveIntensity = .7 + Math.sin(t * 2.2) * .35; fx.star.rotation.y = Math.sin(t * .7) * .3; }
   for (const b of fx.lights) b.material.emissiveIntensity = .5 + (Math.sin(t * 3 + b.userData.phase) * .5 + .5) * 1.4;
   if (calm) return;
   const fall = (pts, speed, sway) => {
