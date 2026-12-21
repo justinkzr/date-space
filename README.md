@@ -4,7 +4,7 @@ A private shared site for two: date ideas (with inspo photos), a shared calendar
 Log in with a shared passcode. No accounts needed.
 
 ## Features
-- **Home**: an illustrated little world: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), and a balloon or wishing star (Surprise me). The sky follows the time of day. It fills the whole screen, with the "Day N together" counter in the sky (tap it to switch to weeks, months or hours) and anniversary banners.
+- **Home**: a 3D floating island (Three.js, vendored in `public/vendor/`) you can drag to spin and pinch to zoom: a road lined with your albums as polaroid pins, the two of you (tap a place and you walk there), a house (Memories), mailbox (Ideas), clock tower showing the real time (Calendar), a tree swing with Nailong and the pup, and a hot-air balloon. The sky and lights follow the time of day. A 2D/3D switch keeps the illustrated 2.5D version as an option. It fills the whole screen, with the "Day N together" counter in the sky (tap it to switch to weeks, months or hours) and anniversary banners.
 - **Ideas**: category, cost ($–$$$), link, notes, photo, favourites, filters, and a 🎲 "Surprise me" picker.
   Ideas move Wishlist → Planned (when you put one on the calendar) → Done (when you add photos or tap "We did it").
 - **Calendar**: month view and an upcoming list. Tap a day to see it, double-click a day (desktop) to add a plan.

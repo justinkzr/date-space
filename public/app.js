@@ -619,27 +619,54 @@ function layoutHome() {
   if (on) { Scene.fit(); }
 }
 addEventListener('resize', () => { layoutHome(); scrollSceneToUs(); });
-function mountScene() {
-  sceneTod = Scene.timeOfDay(); sceneKey = '';
-  Scene.mount($('#scene'), {
-    names: S.config.names,
-    handlers: {
+// Home world: real 3D (Three.js) by default, the 2.5D drawing as a switchable fallback.
+let view = localStorage.getItem('ds-view') || '3d', W3 = null;
+const can3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+function sceneHandlers() {
+  return {
       memories: () => setTab('memories'),
       ideas: () => setTab('ideas'),
       calendar: () => setTab('calendar'),
       newAlbum: () => memoryModal(),
       album: id => { setTab('memories'); openAlbum(id); },
-    },
-  });
-  $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod;
-  Scene.fit();
+  };
 }
+let mounting = null;
+function mountScene() {
+  sceneTod = Scene.timeOfDay(); sceneKey = '';
+  const is3d = view === '3d' && can3d();
+  $('#sceneWrap').className = 'scene-wrap tod-' + sceneTod + (is3d ? ' is-3d' : '');
+  $('#sceneScroll').hidden = is3d; $('#world3d').hidden = !is3d;
+  $('#viewToggle').textContent = is3d ? '🖼️ 2D view' : '🧊 3D view';
+  $('#helpText').textContent = is3d ? 'Drag to spin · tap around our little world ✨' : 'Tap around our little world ✨';
+  $('#helpPhone').hidden = is3d;
+  if (is3d) {
+    mounting = (W3 ? Promise.resolve(W3) : import('./world3d.js').then(m => (W3 = m.default)))
+      .then(w => { w.mount($('#world3d'), { names: S.config.names, handlers: sceneHandlers(), tod: sceneTod }); mounting = null; updateScene(); })
+      .catch(err => { console.error(err); view = '2d'; mounting = null; mountScene(); });
+    $('#scene').innerHTML = '';
+  } else {
+    W3?.unmount();
+    Scene.mount($('#scene'), { names: S.config.names, handlers: sceneHandlers() });
+    Scene.fit();
+  }
+}
+const active3d = () => view === '3d' && W3 && !$('#world3d').hidden;
 function updateScene() {
-  if (Scene.timeOfDay() !== sceneTod) mountScene();
+  if (mounting) return;
+  if (Scene.timeOfDay() !== sceneTod) {
+    if (active3d()) { sceneTod = Scene.timeOfDay(); W3.setTime(sceneTod); $('#sceneWrap').className = 'scene-wrap is-3d tod-' + sceneTod; }
+    else return mountScene();
+  }
+  const V = active3d() ? W3 : Scene;
   const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id]));
-  if (key !== sceneKey) { sceneKey = key; Scene.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
-  Scene.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
+  if (key !== sceneKey) { sceneKey = key; V.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
+  V.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
 }
+$('#viewToggle').onclick = () => {
+  view = view === '3d' ? '2d' : '3d'; localStorage.setItem('ds-view', view);
+  mountScene(); updateScene(); requestAnimationFrame(scrollSceneToUs);
+};
 function scrollSceneToUs() {
   const sc = $('#sceneScroll');
   if (sc.scrollWidth > sc.clientWidth + 4) sc.scrollLeft = Scene.avatarFrac() * sc.scrollWidth - sc.clientWidth / 2;
