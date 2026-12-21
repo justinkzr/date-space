@@ -512,6 +512,7 @@ function build() {
   extras = new THREE.Group(); world.add(extras);
   balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
+  buildGarden();
   buildIslands();
 
   avatars = tappable(makeAvatars(), 'us', null); world.add(avatars);
@@ -822,21 +823,9 @@ function setTime(t) { if (t === tod || !renderer) return; tod = t; applyTod(); e
 function setIdeasCount(n) { ideasCount = n; }
 function setAlbums(albums, coverUrl) {
   if (!pinsGroup) return;
-  const old = new Set(); pinsGroup.traverse(o => { old.add(o); o.geometry?.dispose?.(); });
-  pinsGroup.clear();
-  for (let i = glows.length - 1; i >= 0; i--) if (old.has(glows[i].halo)) glows.splice(i, 1);
-  paintingMats.length = 0; building = 'home';
-  tappables = tappables.filter(o => o.userData.act !== 'album' && o.userData.act !== 'newAlbum');
-  const list = albums.slice(0, 7);
-  const items = list.length ? list : [null];
-  items.forEach((a, i) => {
-    const t = .32 + (items.length === 1 ? .16 : i * (.32 / (items.length - 1)));
-    const p = makePin(a, coverUrl, i);
-    placeOnRoad(p, t, i % 2 ? -1 : 1, 1.55);
-    p.rotation.y = cam.theta * 0 + (i % 2 ? .2 : -.2);
-    tappable(p, a ? 'album' : 'newAlbum', null, { id: a?.id, stop: t, island: 'home' });
-    pinsGroup.add(p);
-  });
+  // the photos live on Memory Lane now; the home road has a garden instead
+  for (let i = glows.length - 1; i >= 0; i--) if (glows[i].painting) glows.splice(i, 1);
+  paintingMats.length = 0;
   fillGallery(albums, coverUrl); fillGlobe(albums);
   makeLabels(); setNotes(unread);
   extrasKey = ''; applyExtras();
@@ -898,7 +887,7 @@ function keepOut() {
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
-  for (const p of pinsGroup?.children || []) k.push([p.position.x, p.position.z, 1.1]);
+  for (const p of pinsGroup?.children || []) if (p !== gardenFlowers && p !== gardenWinter) k.push([p.position.x, p.position.z, 1.6]);
   return k;
 }
 function makeTulip(color) {
@@ -1177,6 +1166,7 @@ let snowy = false;
 function setSnowy(on) {
   for (const [green, white] of Object.entries(SNOW_GROUND)) mat(green).color.set(on ? white : green);
   snowy = on;
+  if (gardenFlowers) { gardenFlowers.visible = !on; gardenWinter.visible = on; }
   if (!on) return;
   const caps = [];
   world.traverse(o => {
@@ -1636,6 +1626,75 @@ function updateGlows(t, calm) {
     g.light.intensity = g.max * n * f;
     if (g.flame) g.flame.scale.set(1, .85 + .3 * f, 1);
   }
+}
+
+// ---------- the garden along the road (flowers most of the year, a winter garden in December) ----------
+let gardenFlowers = null, gardenWinter = null;
+const FLOWER_COLS = ['#f6a5b5', '#ffffff', '#f9d48a', '#c3a6f0', '#ff8fa3', '#9fd3f2'];
+function bush(r, col = '#7fb873') { return mesh(new THREE.IcosahedronGeometry(r, 1), col, { mat: { flatShading: true } }); }
+function flower(col, h = .38) {
+  const f = new THREE.Group();
+  f.add(mesh(cyl(.018, .018, h, 5), '#5f8f5f', { pos: [0, h / 2, 0], cast: false }));
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; f.add(mesh(sph(.06, 8, 6), col, { pos: [Math.cos(a) * .065, h, Math.sin(a) * .065], cast: false })); }
+  f.add(mesh(sph(.045, 8, 6), '#f2b64a', { pos: [0, h + .02, 0], cast: false }));
+  return f;
+}
+function picketFence(n = 5) {
+  const g = new THREE.Group(), w = (n - 1) * .26;
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + i * .26;
+    g.add(mesh(box(.1, .55, .05), '#fff6ea', { pos: [x, .28, 0] }), mesh(new THREE.ConeGeometry(.07, .1, 4), '#fff6ea', { pos: [x, .6, 0], rot: [0, Math.PI / 4, 0] }));
+  }
+  g.add(mesh(box(w + .16, .06, .04), '#f1e4d2', { pos: [0, .38, -.04] }), mesh(box(w + .16, .06, .04), '#f1e4d2', { pos: [0, .18, -.04] }));
+  return g;
+}
+function snowman() {
+  const s = new THREE.Group(), white = '#fbfdff';
+  s.add(mesh(sph(.42, 20, 14), white, { pos: [0, .38, 0] }), mesh(sph(.3, 20, 14), white, { pos: [0, .95, 0] }), mesh(sph(.22, 20, 14), white, { pos: [0, 1.38, 0] }));
+  [-.08, .08].forEach(x => s.add(mesh(sph(.03, 8, 6), '#2b2326', { pos: [x, 1.44, .2], cast: false })));
+  [1.02, .9, .78].forEach(y => s.add(mesh(sph(.035, 8, 6), '#2b2326', { pos: [0, y, .29], cast: false })));
+  s.add(mesh(new THREE.ConeGeometry(.04, .22, 8), '#ff8a3d', { pos: [0, 1.38, .3], rot: [Math.PI / 2, 0, 0], cast: false }));
+  s.add(mesh(new THREE.TorusGeometry(.2, .06, 8, 20), '#d6546f', { pos: [0, 1.2, 0], rot: [Math.PI / 2, 0, 0] }));
+  s.add(mesh(box(.1, .3, .04), '#d6546f', { pos: [.12, 1.05, .2], rot: [0, 0, .2] }));
+  s.add(mesh(cyl(.17, .17, .04, 16), '#3a2a30', { pos: [0, 1.56, 0] }), mesh(cyl(.12, .12, .24, 16), '#3a2a30', { pos: [0, 1.7, 0] }));
+  [-1, 1].forEach(sd => s.add(mesh(cyl(.015, .02, .5, 5), '#6b4a3a', { pos: [sd * .4, 1.05, 0], rot: [0, 0, sd * -1.0], cast: false })));
+  return s;
+}
+function buildGarden() {
+  pinsGroup.clear();
+  gardenFlowers = new THREE.Group(); gardenWinter = new THREE.Group(); gardenWinter.visible = false;
+  const spots = [.33, .4, .47, .55, .62];
+  spots.forEach((t, i) => {
+    const side = i % 2 ? -1 : 1, spot = new THREE.Group();
+    placeOnRoad(spot, t, side, 1.75);
+    const kind = i % 3;
+    if (kind === 0) { // flower bed with a little border
+      spot.add(mesh(rbox(1.6, .18, .8, .08), '#8a6a55', { pos: [0, .09, 0], receive: true }));
+      const fl = new THREE.Group();
+      for (let k = 0; k < 9; k++) { const f = flower(FLOWER_COLS[(k + i) % FLOWER_COLS.length], .3 + (k % 3) * .06); f.position.set(-.6 + (k % 5) * .3, .16, k < 5 ? -.15 : .17); fl.add(f); }
+      fl.position.copy(spot.position); fl.rotation.y = spot.rotation.y; gardenFlowers.add(fl);
+      const w = new THREE.Group(); // winter: the bed under snow with little evergreens poking out
+      w.add(mesh(rbox(1.62, .12, .82, .06), '#fbfdff', { pos: [0, .22, 0], cast: false }));
+      [-.5, .1, .55].forEach((x, k) => w.add(mesh(new THREE.ConeGeometry(.13, .42, 8), '#4f8a63', { pos: [x, .45, k % 2 ? .12 : -.1] })));
+      w.position.copy(spot.position); w.rotation.y = spot.rotation.y; gardenWinter.add(w);
+      { const b_ = bush(.28); b_.position.set(-.95, .22, 0); spot.add(b_); } { const b_ = bush(.22, '#8cc47d'); b_.position.set(.95, .18, .05); spot.add(b_); }
+    } else if (kind === 1) { // fence with roses climbing it
+      spot.add(picketFence(6));
+      const fl = new THREE.Group();
+      for (let k = 0; k < 5; k++) { const f = flower(k % 2 ? '#ff8fa3' : '#f6a5b5', .42 + (k % 2) * .12); f.position.set(-.55 + k * .27, 0, .12); fl.add(f); }
+      fl.position.copy(spot.position); fl.rotation.y = spot.rotation.y; gardenFlowers.add(fl);
+      { const b_ = bush(.34); b_.position.set(.95, .26, .1); spot.add(b_); }
+      if (i === 1) { const sm = snowman(); sm.position.set(spot.position.x, 0, spot.position.z); sm.rotation.y = spot.rotation.y + .3; sm.translateZ(.8); gardenWinter.add(sm); }
+    } else { // bush cluster with a lantern
+      { const b_ = bush(.42); b_.position.set(-.35, .32, 0); spot.add(b_); } { const b_ = bush(.32, '#8cc47d'); b_.position.set(.3, .25, .15); spot.add(b_); } { const b_ = bush(.26); b_.position.set(.1, .2, -.35); spot.add(b_); }
+      const fl = new THREE.Group();
+      for (let k = 0; k < 4; k++) { const f = flower(FLOWER_COLS[(k * 2 + i) % FLOWER_COLS.length], .26); f.position.set(-.6 + k * .4, 0, .5); fl.add(f); }
+      fl.position.copy(spot.position); fl.rotation.y = spot.rotation.y; gardenFlowers.add(fl);
+      const l = gardenLantern(); l.position.set(.75, 0, -.1); spot.add(l);
+    }
+    pinsGroup.add(spot);
+  });
+  pinsGroup.add(gardenFlowers, gardenWinter);
 }
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
