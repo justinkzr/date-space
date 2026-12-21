@@ -170,15 +170,6 @@ ${flowers}
   const LAMP = `
     <rect x="-2.5" y="-74" width="5" height="74" fill="#5b5560"/><path d="M-10 -74 h20 l-4 -12 h-12z" fill="#5b5560"/>
     <circle cy="-70" r="6" class="bulb"/><circle cy="-66" r="46" fill="url(#glowG)" class="lamp-glow"/>`;
-  const BALLOON = `
-    <path d="M0 -60 C -34 -60 -38 -22 -10 0 H10 C 38 -22 34 -60 0 -60Z" fill="#f6a5b5"/>
-    <path d="M0 -60 C -12 -60 -14 -22 -4 0 H4 C 14 -22 12 -60 0 -60Z" fill="#fbd48a"/>
-    <line x1="-8" y1="0" x2="-6" y2="14" stroke="#8a5c3c"/><line x1="8" y1="0" x2="6" y2="14" stroke="#8a5c3c"/>
-    <rect x="-9" y="14" width="18" height="13" rx="3" fill="#b9806a"/>`;
-  const WISHSTAR = `
-    <circle r="26" fill="url(#glowG)" class="wish-glow"/>
-    <path d="M0 -16 L4.5 -5 L16 -5 L7 2.5 L10.5 14 L0 7 L-10.5 14 L-7 2.5 L-16 -5 L-4.5 -5Z" fill="#ffe27a"/>`;
-
   // ---------- avatars ----------
   const SKIN = '#f4d3b9';
   function avatarHim() {
@@ -334,7 +325,6 @@ ${flowers}
       return;
     }
     if (act === 'lamp') { root.classList.toggle('lamp-on'); return; }
-    if (act === 'surprise') { const r = lm.getBoundingClientRect(); FX.hearts(r.left + r.width / 2, r.top + r.height / 2, 8, ['✨', '⭐', '💫']); return setTimeout(() => handlers.surprise?.(), 350); }
     await walkTo(+lm.dataset.x); hop();
     setTimeout(() => handlers[act]?.(), 280);
   }

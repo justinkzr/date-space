@@ -151,7 +151,6 @@ $('#statusChips').addEventListener('click', e => {
 $('#catFilter').append(el('option', { value: 'all' }, 'All categories'), ...CATS.map(([c, e]) => el('option', { value: c }, `${e}  ${c}`)));
 $('#catFilter').addEventListener('change', e => { S.cat = e.target.value; renderIdeas(); });
 $('#addIdeaBtn').onclick = () => ideaModal();
-$('#surpriseBtn').onclick = surprise;
 
 function filteredIdeas() {
   return S.ideas.filter(i =>
@@ -215,35 +214,6 @@ async function patchIdea(id, fields) {
   S.ideas = S.ideas.map(x => (x.id === id ? updated : x));
   renderIdeas();
   return updated;
-}
-
-function surprise() {
-  const pool = S.ideas.filter(i => i.status === 'idea');
-  if (!pool.length) return toast('Add some wishlist ideas first!');
-  const pick = pool[Math.floor(Math.random() * pool.length)];
-  const emoji = el('div', { class: 'big slot-emoji' }, '🎲');
-  const title = el('h2', { class: 'slot-title' }, '…');
-  const rest = el('div', { class: 'slot-rest' },
-    pick.notes ? el('p', { class: 'notes' }, pick.notes) : null,
-    el('div', { class: 'modal-actions' },
-      el('button', { class: 'btn ghost', onclick: surprise }, '🎲 Another'),
-      el('div', { class: 'right' },
-        el('button', { class: 'btn primary', onclick: () => eventModal({ title: pick.title, idea_id: pick.id }) }, '📅 Plan it'))));
-  openModal(el('div', { class: 'surprise' }, emoji, el('p', { class: 'muted' }, 'How about…'), title, rest));
-  const land = () => {
-    emoji.textContent = catEmoji(pick.category); title.textContent = pick.title;
-    title.classList.add('landed'); rest.classList.add('show');
-    const r = title.getBoundingClientRect(); FX.hearts(r.left + r.width / 2, r.top, 6);
-  };
-  if (FX.reduced() || pool.length < 2) return land();
-  let k = 0, delay = 45;
-  const spin = () => {
-    const x = pool[Math.floor(Math.random() * pool.length)];
-    title.textContent = x.title; emoji.textContent = catEmoji(x.category);
-    delay *= 1.18; k++;
-    if (k < 14 && document.body.contains(title)) setTimeout(spin, delay); else land();
-  };
-  spin();
 }
 
 function ideaModal(i = null) {
@@ -657,7 +627,6 @@ function mountScene() {
       memories: () => setTab('memories'),
       ideas: () => setTab('ideas'),
       calendar: () => setTab('calendar'),
-      surprise: () => surprise(),
       newAlbum: () => memoryModal(),
       album: id => { setTab('memories'); openAlbum(id); },
     },
