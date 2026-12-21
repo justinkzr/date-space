@@ -11,7 +11,7 @@ const TOD = {
 
 let renderer, scene, camera, container, labelLayer, raf = 0, clock, handlers = {}, names = ['Me', 'You'];
 let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, pup, nailong, balloon, clouds = [], smoke = [];
-let clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
+let clockFaces = [], clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
 const R = 13.8; // island radius
@@ -296,11 +296,15 @@ function makeClock() {
   clockCanvas = document.createElement('canvas'); clockCanvas.width = clockCanvas.height = 256;
   clockTex = new THREE.CanvasTexture(clockCanvas); clockTex.colorSpace = THREE.SRGBColorSpace;
   [[0, 0, .77], [Math.PI / 2, .77, 0], [Math.PI, 0, -.77], [-Math.PI / 2, -.77, 0]].forEach(([ry, x, z]) => {
-    const face = new THREE.Mesh(new THREE.CircleGeometry(.52, 40), new THREE.MeshStandardMaterial({ map: clockTex, roughness: .6 }));
+    const face = new THREE.Mesh(new THREE.CircleGeometry(.52, 40), new THREE.MeshStandardMaterial({ map: clockTex, emissiveMap: clockTex, roughness: .6 }));
+    clockFaces.push(face.material);
     face.position.set(x, 3.1, z); face.rotation.y = ry; c.add(face);
     const rim = mesh(new THREE.TorusGeometry(.53, .06, 8, 40), '#7d6fc4', { pos: [x, 3.1, z], rot: [0, ry, 0], cast: false }); c.add(rim);
   });
   drawClock();
+  glow(c, [0, 3.1, 1.25], { color: '#ffe3a8', max: 4, dist: 5, bulb: false, halo: 2.2 });
+  glow(c, [0, 1.25, .95], { color: '#ffc979', max: 4, dist: 5, halo: 1.3 }).bulb.scale.setScalar(.55);
+  const top = glow(c, [0, 5.95, 0], { color: '#ffd36b', max: 3, dist: 6, halo: 1.6 }); top.bulb.scale.setScalar(.75);
   return c;
 }
 function drawClock() {
@@ -372,6 +376,14 @@ function makeBalloon() {
   const rope = cyl(.02, .02, 1.1, 4);
   [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].forEach(([x, z]) => b.add(mesh(rope, '#8a5c3c', { pos: [x * .9, -1.9, z * .9] })));
   b.add(mesh(rbox(.75, .5, .75, .08), '#b9806a', { pos: [0, -2.65, 0] }));
+  b.add(mesh(cyl(.14, .18, .16, 10), '#5b5566', { pos: [0, -2.08, 0] }));
+  balloonFire = new THREE.Group(); balloonFire.position.set(0, -1.9, 0);
+  balloonFire.add(new THREE.Mesh(new THREE.ConeGeometry(.16, .55, 10), new THREE.MeshStandardMaterial({ color: '#ffe07a', emissive: '#ff8a2a', emissiveIntensity: 2 })));
+  balloonFire.add(new THREE.Mesh(new THREE.ConeGeometry(.08, .32, 8), new THREE.MeshStandardMaterial({ color: '#fff6d0', emissive: '#ffd36b', emissiveIntensity: 2.4 })));
+  balloonFire.children[0].position.y = .2; balloonFire.children[1].position.y = .12;
+  b.add(balloonFire);
+  balloonEnv = env.material;
+  const k = glow(b, [0, -1.75, 0], { color: '#ff9a45', max: 6, dist: 7, flicker: .45, bulb: false, halo: 2.4, pool: false, everywhere: true }); k.fire = true;
   return b;
 }
 function makeCloud(s) {
@@ -1204,7 +1216,7 @@ const ISLANDS = {
   memory: { c: new THREE.Vector3(-46, 5, -52), r: 10, name: '🖼️ Memory Lane' },
   travel: { c: new THREE.Vector3(48, -3, -54), r: 10, name: '🌍 Travel island' },
 };
-let building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
+let balloonFire = null, balloonEnv = null, building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
 const dock = new THREE.Vector3(-4, 10, -6);
 let globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
 const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(-4, 10, -6) : new THREE.Vector3(-5.5, 9, -2.5));
@@ -1294,7 +1306,7 @@ function buildMemoryLane() {
     const a = Math.PI * .5 + (i - 1.5) * .5, x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1 - 6.6;
     void x; void z;
   }
-  glow(g, [0, 1.1, 0], { color: '#ffb3c8', max: 6, dist: 7, bulb: false });
+  glow(g, [0, 1.6, 0], { color: '#ff6fa8', max: 6, dist: 9, bulb: false, halo: 4 });
   galleryFrames = new THREE.Group(); g.add(galleryFrames);
   return g;
 }
@@ -1522,11 +1534,27 @@ function updateIslands(dt, t, calm) {
 
 // ---------- night lights (each island lights up after dark) ----------
 const glows = [];
-function glow(parent, pos, { color = '#ffd98a', max = 8, dist = 8, flicker = 0, bulb = true } = {}) {
+let haloTex = null;
+function haloTexture() {
+  if (haloTex) return haloTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(.6, 'rgba(255,255,255,.1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  haloTex = new THREE.CanvasTexture(cv); return haloTex;
+}
+function glow(parent, pos, { color = '#ffd98a', max = 8, dist = 8, flicker = 0, bulb = true, halo = 1.5, pool = true, everywhere = false } = {}) {
   const light = new THREE.PointLight(color, 0, dist, 1.6); light.position.set(...pos); parent.add(light);
   let b = null;
   if (bulb) { b = mesh(sph(.18, 14, 10), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: color, emissiveIntensity: .3 }), { pos, cast: false }); parent.add(b); }
-  const g = { light, bulb: b, max, flicker, island: building, seed: glows.length * 1.7 };
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  h.position.set(...pos); h.scale.setScalar(halo); h.renderOrder = 2; parent.add(h);
+  let p = null;
+  if (pool) {
+    p = new THREE.Mesh(new THREE.CircleGeometry(dist * .45, 32), new THREE.MeshBasicMaterial({ map: haloTexture(), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    p.rotation.x = -Math.PI / 2; p.position.set(pos[0], .06, pos[2]); parent.add(p);
+  }
+  const g = { light, bulb: b, halo: h, haloSize: halo, pool: p, max, flicker, island: everywhere ? '*' : building, seed: glows.length * 1.7 };
   glows.push(g); return g;
 }
 function streetLamp() {
@@ -1557,18 +1585,27 @@ function nightLevel() { return tod === 'night' ? 1 : tod === 'evening' ? .4 : 0;
 function applyGlows() {
   const n = nightLevel();
   for (const g of glows) {
-    g.light.visible = n > 0 && g.island === island;
+    const here = g.island === island || g.island === '*';
+    g.light.visible = n > 0 && here;
     g.light.intensity = g.max * n;
     if (g.bulb) g.bulb.material.emissiveIntensity = .3 + n * 1.9;
-    if (g.flame) g.flame.visible = true;
+    g.halo.visible = n > 0; g.halo.material.opacity = n * (here ? .55 : .95); g.halo.scale.setScalar(g.haloSize * (here ? 1 : 2.6));
+    if (g.pool) { g.pool.visible = n > 0 && !here; g.pool.material.opacity = n * .85; }
   }
+  clockFaces.forEach(m => { m.emissive.set(n ? '#fff1c9' : '#000'); m.emissiveIntensity = n * .9; });
+  if (balloonEnv) { balloonEnv.emissive.set('#ff8a4a'); balloonEnv.emissiveIntensity = n * .22; }
   if (globeMat) { globeMat.emissive.set(n ? '#fff4d6' : '#000'); globeMat.emissiveIntensity = n * .35; }
 }
 function updateGlows(t, calm) {
   if (calm) return;
+  if (balloonFire) {
+    const burst = (Math.sin(t * .8) > .55 || flight) ? 1.25 : .8, f = burst * (.85 + .2 * Math.sin(t * 23) * Math.sin(t * 13));
+    balloonFire.scale.set(1, f, 1);
+    if (balloonEnv && nightLevel()) balloonEnv.emissiveIntensity = nightLevel() * (.14 + .14 * burst);
+  }
   const n = nightLevel(); if (!n) return;
   for (const g of glows) {
-    if (!g.flicker || g.island !== island) continue;
+    if (!g.flicker || (g.island !== island && g.island !== '*')) continue;
     const f = 1 - g.flicker * (.5 + .5 * Math.sin(t * 9 + g.seed) * Math.sin(t * 5.3 + g.seed * 2));
     g.light.intensity = g.max * n * f;
     if (g.flame) g.flame.scale.set(1, .85 + .3 * f, 1);
