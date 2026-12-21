@@ -197,6 +197,25 @@ app.get('/api/me', auth, (req, res) => {
   res.json({ name: req.user, icsPath: `/cal/${ICS_TOKEN}.ics` });
 });
 
+// Shared settings (e.g. the date you got together), visible to both of you.
+db.exec('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)');
+const SETTING_KEYS = ['together_since'];
+app.get('/api/settings', auth, (req, res) => {
+  const out = {};
+  for (const r of db.prepare('SELECT key, value FROM settings').all()) out[r.key] = r.value;
+  res.json(out);
+});
+app.patch('/api/settings', auth, (req, res) => {
+  const b = req.body || {};
+  const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  for (const k of SETTING_KEYS) {
+    if (b[k] === undefined) continue;
+    if (k === 'together_since' && b[k] !== '' && !isDate(b[k])) return res.status(400).json({ error: 'Bad date' });
+    up.run(k, String(b[k]));
+  }
+  res.json({ ok: true });
+});
+
 // ---------- uploads ----------
 const upload = multer({
   storage: multer.diskStorage({

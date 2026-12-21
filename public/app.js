@@ -34,7 +34,7 @@ const STATUS_LABEL = { idea: 'Wishlist', planned: 'Planned', done: 'Done' };
 const S = {
   config: { names: [], title: 'Our Little Space' }, me: null, icsPath: '',
   ideas: [], events: [], memories: [], albums: [], album: null,
-  tab: 'ideas', status: 'all', cat: 'all',
+  tab: 'home', status: 'all', cat: 'all', settings: {}, counterMode: 0, modId: null,
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected: null,
 };
 
@@ -100,16 +100,18 @@ async function start() {
   $('#login').hidden = true; $('#app').hidden = false;
   $('#meBtn').textContent = S.me.slice(0, 1).toUpperCase();
   await refresh();
+  requestAnimationFrame(() => FX.movePill($('#tabs')));
+  if (document.fonts) document.fonts.ready.then(() => FX.movePill($('#tabs')));
 }
 
 async function refresh() {
-  const [ideas, events, memories, albums] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories'), api('/api/albums')]);
-  S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums;
+  const [ideas, events, memories, albums, settings] = await Promise.all([api('/api/ideas'), api('/api/events'), api('/api/memories'), api('/api/albums'), api('/api/settings')]);
+  S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums; S.settings = settings;
   render();
 }
 
 function render() {
-  renderIdeas(); renderCalendar(); renderMemories();
+  renderIdeas(); renderCalendar(); renderMemories(); renderHome();
 }
 
 // ---------- tabs ----------
@@ -118,11 +120,20 @@ $('#tabs').addEventListener('click', e => {
   setTab(b.dataset.tab);
 });
 function setTab(t) {
+  const changed = S.tab !== t;
   S.tab = t;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
-  for (const id of ['ideas', 'calendar', 'memories']) $('#tab-' + id).hidden = id !== t;
+  for (const id of ['home', 'ideas', 'calendar', 'memories']) $('#tab-' + id).hidden = id !== t;
+  FX.movePill($('#tabs'));
+  if (changed) {
+    const panel = $('#tab-' + t);
+    panel.classList.remove('enter'); void panel.offsetWidth; panel.classList.add('enter');
+    if (t === 'home') renderHome(true);
+  }
   window.scrollTo({ top: 0 });
 }
+addEventListener('resize', () => FX.movePill($('#tabs')));
+FX.initTilt();
 
 // ---------- ideas ----------
 $('#statusChips').addEventListener('click', e => {
@@ -172,12 +183,12 @@ function ideaCard(i) {
     : i.status === 'planned'
       ? el('button', { class: 'btn ghost sm', onclick: () => doneModal(i) }, '✓ We did it')
       : el('button', { class: 'btn ghost sm', onclick: () => memoryModal({ idea_id: i.id, title: i.title }) }, '📸 Add photos');
-  return el('article', { class: 'idea', 'data-id': i.id },
+  return el('article', { class: 'idea tilt', 'data-id': i.id },
     photo,
     el('div', { class: 'idea-body' },
       el('div', { class: 'idea-top' },
         el('h3', {}, i.title),
-        el('button', { class: 'fav' + (i.fav ? ' on' : ''), title: 'Favourite', onclick: () => patchIdea(i.id, { fav: i.fav ? '0' : '1' }) }, i.fav ? '♥' : '♡')),
+        el('button', { class: 'fav' + (i.fav ? ' on' : ''), title: 'Favourite', onclick: e => { if (!i.fav) { FX.burst(e.clientX, e.clientY); FX.pop(e.currentTarget); } patchIdea(i.id, { fav: i.fav ? '0' : '1' }); } }, i.fav ? '♥' : '♡')),
       el('div', { class: 'meta' },
         el('span', { class: 'tag ' + i.status }, STATUS_LABEL[i.status]),
         el('span', { class: 'tag' }, `${catEmoji(i.category)} ${i.category}`),
@@ -204,15 +215,29 @@ function surprise() {
   const pool = S.ideas.filter(i => i.status === 'idea');
   if (!pool.length) return toast('Add some wishlist ideas first!');
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  openModal(el('div', { class: 'surprise' },
-    el('div', { class: 'big' }, catEmoji(pick.category)),
-    el('p', { class: 'muted' }, 'How about…'),
-    el('h2', {}, pick.title),
+  const emoji = el('div', { class: 'big slot-emoji' }, '🎲');
+  const title = el('h2', { class: 'slot-title' }, '…');
+  const rest = el('div', { class: 'slot-rest' },
     pick.notes ? el('p', { class: 'notes' }, pick.notes) : null,
     el('div', { class: 'modal-actions' },
       el('button', { class: 'btn ghost', onclick: surprise }, '🎲 Another'),
       el('div', { class: 'right' },
-        el('button', { class: 'btn primary', onclick: () => eventModal({ title: pick.title, idea_id: pick.id }) }, '📅 Plan it')))));
+        el('button', { class: 'btn primary', onclick: () => eventModal({ title: pick.title, idea_id: pick.id }) }, '📅 Plan it'))));
+  openModal(el('div', { class: 'surprise' }, emoji, el('p', { class: 'muted' }, 'How about…'), title, rest));
+  const land = () => {
+    emoji.textContent = catEmoji(pick.category); title.textContent = pick.title;
+    title.classList.add('landed'); rest.classList.add('show');
+    const r = title.getBoundingClientRect(); FX.hearts(r.left + r.width / 2, r.top, 6);
+  };
+  if (FX.reduced() || pool.length < 2) return land();
+  let k = 0, delay = 45;
+  const spin = () => {
+    const x = pool[Math.floor(Math.random() * pool.length)];
+    title.textContent = x.title; emoji.textContent = catEmoji(x.category);
+    delay *= 1.18; k++;
+    if (k < 14 && document.body.contains(title)) setTimeout(spin, delay); else land();
+  };
+  spin();
 }
 
 function ideaModal(i = null) {
@@ -273,6 +298,7 @@ function ideaModal(i = null) {
 }
 
 function doneModal(i) {
+  FX.confetti();
   openModal(el('div', {},
     el('h2', {}, 'Yay! 🎉'),
     el('p', { class: 'muted' }, `Mark "${i.title}" as done? You can add photos from it to Memories.`),
@@ -283,8 +309,9 @@ function doneModal(i) {
 }
 
 // ---------- calendar ----------
-$('#prevMonth').onclick = () => { S.month = new Date(S.month.getFullYear(), S.month.getMonth() - 1, 1); renderCalendar(); };
-$('#nextMonth').onclick = () => { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + 1, 1); renderCalendar(); };
+const slideCal = dir => { const g = $('#calGrid'); g.classList.remove('slide-l', 'slide-r'); void g.offsetWidth; g.classList.add(dir); };
+$('#prevMonth').onclick = () => { S.month = new Date(S.month.getFullYear(), S.month.getMonth() - 1, 1); renderCalendar(); slideCal('slide-r'); };
+$('#nextMonth').onclick = () => { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + 1, 1); renderCalendar(); slideCal('slide-l'); };
 $('#todayBtn').onclick = () => { const n = new Date(); S.month = new Date(n.getFullYear(), n.getMonth(), 1); S.selected = null; renderCalendar(); };
 $('#addEventBtn').onclick = () => eventModal({ date: S.selected || todayISO() });
 
@@ -417,11 +444,11 @@ function renderAlbumList() {
   }
   for (const a of S.albums) {
     const ps = albumPhotos(a.id), cover = albumCover(a);
-    const thumbs = ps.filter(m => m !== cover).slice(0, 2);
-    grid.append(el('article', { class: 'album', onclick: () => openAlbum(a.id) },
-      el('div', { class: 'album-cover' + (thumbs.length ? ' has-thumbs' : '') },
-        cover ? el('img', { src: photoUrl(cover), alt: '', loading: 'lazy' }) : el('div', { class: 'album-empty' }, '📷'),
-        thumbs.length ? el('div', { class: 'album-thumbs' }, ...thumbs.map(m => el('img', { src: photoUrl(m), alt: '', loading: 'lazy' }))) : null,
+    const stack = cover ? [cover, ...ps.filter(m => m !== cover).slice(0, 2)] : [];
+    grid.append(el('article', { class: 'album tilt', onclick: () => openAlbum(a.id) },
+      el('div', { class: 'stack' },
+        stack.length ? stack.map((m, k) => el('img', { class: `st st${k}`, src: photoUrl(m), alt: '', loading: 'lazy' })).reverse()
+          : el('div', { class: 'album-empty' }, '📷'),
         el('span', { class: 'album-count' }, `${ps.length} 📷`)),
       el('div', { class: 'album-body' },
         el('h3', {}, a.title),
@@ -569,6 +596,162 @@ $('#lightbox').addEventListener('touchend', e => {
   if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; touchX = null;
   if (Math.abs(dx) > 50) lbMove(dx < 0 ? 1 : -1);
 });
+
+// ---------- home ----------
+const COUNTER_MODES = ['days', 'weeks', 'months', 'hours'];
+const longDate = s => parseISO(s).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const daysTogether = since => Math.round((parseISO(todayISO()) - parseISO(since)) / 864e5) + 1;
+function monthsTogether(since) {
+  const s = parseISO(since), t = new Date();
+  let m = (t.getFullYear() - s.getFullYear()) * 12 + t.getMonth() - s.getMonth();
+  if (t.getDate() < s.getDate()) m--;
+  return Math.max(0, m);
+}
+
+function renderHome(animate = false) {
+  const since = S.settings.together_since;
+  $('#homeSetup').hidden = !!since;
+  $('#homeMain').hidden = !since;
+  if (!since) return;
+
+  const h = new Date().getHours();
+  $('#heroHi').textContent = `${h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${S.me} ${h < 5 || h >= 19 ? '🌙' : '☀️'}`;
+  $('#sinceText').textContent = `since ${longDate(since)}`;
+  renderCounter(animate);
+
+  // Anniversaries and milestones
+  const s = parseISO(since), t = new Date(), days = daysTogether(since), months = monthsTogether(since);
+  let msg = '';
+  if (iso(t) !== since && t.getDate() === s.getDate() && months > 0)
+    msg = months % 12 === 0 ? `Happy ${months / 12}-year anniversary! 🎉` : `Happy ${months}-month anniversary! 💕`;
+  else if (days % 100 === 0) msg = `Day ${days.toLocaleString()}! That's a milestone 🎉`;
+  $('#anniv').textContent = msg;
+  $('#anniv').hidden = !msg;
+
+  renderMemOfDay();
+  renderFresh();
+
+  const today = todayISO();
+  FX.countUp($('#stDates'), S.ideas.filter(i => i.status === 'done').length);
+  FX.countUp($('#stPhotos'), S.memories.length);
+  FX.countUp($('#stWish'), S.ideas.filter(i => i.status === 'idea').length);
+  FX.countUp($('#stPlanned'), S.events.filter(e => e.date >= today).length);
+}
+
+function renderCounter(animate) {
+  const since = S.settings.together_since; if (!since) return;
+  const days = daysTogether(since), mode = COUNTER_MODES[S.counterMode];
+  let pre = '', num = days, sub = '';
+  if (mode === 'days') { pre = 'Day'; sub = 'together 💕'; }
+  if (mode === 'weeks') {
+    num = Math.floor((days - 1) / 7); const r = (days - 1) % 7;
+    sub = `week${num !== 1 ? 's' : ''}${r ? ` + ${r} day${r > 1 ? 's' : ''}` : ''} together 🌷`;
+  }
+  if (mode === 'months') { num = monthsTogether(since); sub = `month${num !== 1 ? 's' : ''} together 🌙`; }
+  if (mode === 'hours') { num = Math.max(0, Math.floor((Date.now() - parseISO(since)) / 36e5)); sub = 'hours together ⏳'; }
+  $('#counterPre').textContent = pre;
+  $('#counterPre').hidden = !pre;
+  $('#counterSub').textContent = sub;
+  const n = $('#counterNum');
+  if (animate) n.dataset.val = 0;
+  FX.countUp(n, num, { dur: animate ? 900 : 1100 });
+}
+
+$('#counter').addEventListener('click', e => {
+  S.counterMode = (S.counterMode + 1) % COUNTER_MODES.length;
+  renderCounter(true);
+  FX.pop($('#counter'));
+  const r = $('#counter').getBoundingClientRect();
+  FX.hearts(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2, 9);
+});
+
+function pickMemory(random) {
+  const list = S.memories;
+  if (!list.length) return null;
+  if (!random) {
+    if (S.modId && list.some(m => m.id === S.modId)) return list.find(m => m.id === S.modId);
+    // "memory of the day": same pick all day, changes tomorrow
+    const seed = [...todayISO()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    return list[seed % list.length];
+  }
+  const others = list.filter(m => m.id !== S.modId);
+  return (others.length ? others : list)[Math.floor(Math.random() * (others.length || list.length))];
+}
+
+function renderMemOfDay(random = false) {
+  const wrap = $('#memOfDay');
+  const m = pickMemory(random);
+  if (!m) {
+    S.modId = null;
+    wrap.replaceChildren(el('div', { class: 'mod-empty' },
+      el('div', { class: 'big' }, '📷'), el('p', {}, 'Your favourite photos will pop up here.'),
+      el('button', { class: 'btn primary sm', onclick: () => memoryModal() }, '+ Add your first album')));
+    $('#shuffleMem').hidden = true;
+    return;
+  }
+  $('#shuffleMem').hidden = S.memories.length < 2;
+  if (!random && S.modId === m.id && wrap.querySelector('.polaroid')) return; // already showing
+  S.modId = m.id;
+  const a = S.albums.find(x => x.id === m.album_id);
+  const tilt = ((m.id * 37) % 7) - 3;
+  const card = el('figure', { class: 'polaroid tilt', style: `--r:${tilt}deg`, title: 'Open album', onclick: () => { setTab('memories'); openAlbum(m.album_id); } },
+    el('img', { src: photoUrl(m), alt: a?.title || '' }),
+    el('figcaption', {}, el('span', { class: 'pol-title' }, a?.title || 'Us'), a?.date ? el('span', { class: 'pol-date' }, nice(a.date)) : null));
+  if (random && !FX.reduced()) {
+    const old = wrap.querySelector('.polaroid');
+    if (old) { old.classList.add('toss'); setTimeout(() => wrap.replaceChildren(card), 260); card.classList.add('drop'); return; }
+  }
+  wrap.replaceChildren(card);
+}
+$('#shuffleMem').onclick = () => renderMemOfDay(true);
+
+function renderFresh() {
+  const box = $('#freshIdeas'); box.replaceChildren();
+  const fresh = [...S.ideas].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || b.id - a.id).filter(i => i.status !== 'done').slice(0, 4);
+  if (!fresh.length) {
+    box.append(el('p', { class: 'muted' }, 'No ideas yet. '), el('button', { class: 'btn primary sm', onclick: () => ideaModal() }, '+ Add one'));
+    return;
+  }
+  for (const i of fresh) box.append(el('button', { class: 'fresh-row', type: 'button', onclick: () => goToIdea(i.id) },
+    el('span', { class: 'fresh-emoji' }, catEmoji(i.category)),
+    el('span', { class: 'fresh-main' }, el('span', { class: 'fresh-title' }, i.title), el('span', { class: 'fresh-by' }, `${STATUS_LABEL[i.status]}${i.added_by ? ' · from ' + i.added_by : ''}`)),
+    el('span', { class: 'fresh-go' }, '→')));
+}
+
+function goToIdea(id) {
+  S.status = 'all'; S.cat = 'all';
+  document.querySelectorAll('#statusChips .chip').forEach(x => x.classList.toggle('active', x.dataset.status === 'all'));
+  $('#catFilter').value = 'all';
+  renderIdeas(); setTab('ideas');
+  const card = document.querySelector(`.idea[data-id="${id}"]`);
+  if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (b) setTab(b.dataset.go);
+});
+
+async function saveSince(v) {
+  await api('/api/settings', { method: 'PATCH', body: { together_since: v } });
+  S.settings.together_since = v;
+}
+$('#sinceForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = $('#sinceInput').value; if (!v) return;
+  await saveSince(v);
+  renderHome(true);
+  FX.confetti();
+};
+$('#sinceInput').max = todayISO();
+$('#sinceEdit').onclick = () => {
+  const input = el('input', { type: 'date', value: S.settings.together_since || '', max: todayISO(), required: true });
+  openModal(el('form', { onsubmit: async e => { e.preventDefault(); await saveSince(input.value); closeModal(); renderHome(true); toast('Updated 💕'); } },
+    el('h2', {}, 'When did it all start?'),
+    el('div', { class: 'field' }, el('label', {}, 'Together since'), input),
+    el('div', { class: 'modal-actions' }, el('div', { class: 'right' },
+      el('button', { type: 'button', class: 'btn ghost', 'data-close': true }, 'Cancel'),
+      el('button', { class: 'btn primary', type: 'submit' }, 'Save')))));
+};
 
 // ---------- modal ----------
 function openModal(content) { $('#modalBody').replaceChildren(content); $('#modal').hidden = false; }

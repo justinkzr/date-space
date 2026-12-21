@@ -43,7 +43,9 @@
       <span class="site-title small">Our Little Space</span>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="ideas" class="tab active"><span class="ti">✨</span><span>Ideas</span></button>
+      <span class="tab-pill" aria-hidden="true"></span>
+      <button data-tab="home" class="tab active"><span class="ti">🏡</span><span>Home</span></button>
+      <button data-tab="ideas" class="tab"><span class="ti">✨</span><span>Ideas</span></button>
       <button data-tab="calendar" class="tab"><span class="ti">📅</span><span>Calendar</span></button>
       <button data-tab="memories" class="tab"><span class="ti">📸</span><span>Memories</span></button>
     </nav>
@@ -51,8 +53,61 @@
   </header>
 
   <main>
+    <!-- Home -->
+    <section id="tab-home" class="panel">
+      <div id="homeSetup" class="home-setup" hidden>
+        <div class="big">💞</div>
+        <h2>When did you two get together?</h2>
+        <p class="muted">We'll count every day from there.</p>
+        <form id="sinceForm" class="since-form">
+          <input type="date" id="sinceInput" required>
+          <button class="btn primary" type="submit">Start counting</button>
+        </form>
+      </div>
+
+      <div id="homeMain" hidden>
+        <div class="hero">
+          <p class="hero-hi" id="heroHi"></p>
+          <button class="counter" id="counter" type="button" aria-live="polite">
+            <span class="counter-pre" id="counterPre">Day</span>
+            <span class="counter-num" id="counterNum">0</span>
+            <span class="counter-sub" id="counterSub">together 💕</span>
+          </button>
+          <p class="hero-since"><span id="sinceText"></span> <button class="link-btn" id="sinceEdit" type="button">change</button></p>
+          <p class="hero-hint">tap the number ✨</p>
+          <p class="anniv" id="anniv" hidden></p>
+        </div>
+
+        <div class="home-grid">
+          <article class="home-card mem-card">
+            <div class="hc-head">
+              <h3>A memory</h3>
+              <button class="btn ghost sm" id="shuffleMem" type="button">🔀 Another</button>
+            </div>
+            <div id="memOfDay" class="mod-wrap"></div>
+          </article>
+
+          <div class="home-side">
+            <article class="home-card">
+              <div class="hc-head">
+                <h3>Fresh ideas</h3>
+                <button class="btn ghost sm" data-go="ideas" type="button">See all</button>
+              </div>
+              <div id="freshIdeas" class="fresh"></div>
+            </article>
+            <article class="home-card stats" id="stats">
+              <button class="stat" data-go="memories" type="button"><span class="stat-num" id="stDates">0</span><span class="stat-lbl">dates done</span></button>
+              <button class="stat" data-go="memories" type="button"><span class="stat-num" id="stPhotos">0</span><span class="stat-lbl">photos</span></button>
+              <button class="stat" data-go="ideas" type="button"><span class="stat-num" id="stWish">0</span><span class="stat-lbl">on the wishlist</span></button>
+              <button class="stat" data-go="calendar" type="button"><span class="stat-num" id="stPlanned">0</span><span class="stat-lbl">plans ahead</span></button>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Ideas -->
-    <section id="tab-ideas" class="panel">
+    <section id="tab-ideas" class="panel" hidden>
       <div class="panel-head">
         <div>
           <h2>Date ideas</h2>
@@ -154,6 +209,7 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<script src="/fx.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
