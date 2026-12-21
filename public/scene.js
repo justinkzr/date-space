@@ -129,28 +129,18 @@ ${flowers}
     <g class="swing">
       <line x1="22" y1="-70" x2="22" y2="-22" stroke="#6b5444" stroke-width="1.5"/><line x1="48" y1="-70" x2="48" y2="-22" stroke="#6b5444" stroke-width="1.5"/>
       <g class="pet nailong" data-pet="nailong">
-        <rect x="16" y="-64" width="38" height="46" fill="transparent"/>
-        <path d="M45 -27 q6.5 -1.5 7.5 -7 q-4.5 1 -7.5 3z" fill="#eeac2c"/>
-        <g class="kick">
-          <rect x="28.4" y="-27" width="5.4" height="8" rx="2.6" fill="#f6b93a"/>
-          <rect x="36.4" y="-27" width="5.4" height="8" rx="2.6" fill="#f6b93a"/>
-          <circle cx="29.6" cy="-19.2" r=".75" fill="#6b3f22"/><circle cx="31.1" cy="-18.9" r=".75" fill="#6b3f22"/><circle cx="32.6" cy="-19.2" r=".75" fill="#6b3f22"/>
-          <circle cx="37.6" cy="-19.2" r=".75" fill="#6b3f22"/><circle cx="39.1" cy="-18.9" r=".75" fill="#6b3f22"/><circle cx="40.6" cy="-19.2" r=".75" fill="#6b3f22"/>
-        </g>
-        <path d="M23 -24.5 Q21.5 -34 26.5 -41 Q35 -44.5 43.5 -41 Q48.5 -34 47 -24.5 Q35 -22 23 -24.5 Z" fill="#f8c03b"/>
-        <path d="M23 -24.5 Q21.5 -34 26.5 -41 Q24.5 -33 25.6 -25 Z M47 -24.5 Q48.5 -34 43.5 -41 Q45.5 -33 44.4 -25 Z" fill="#eaa52d" opacity=".6"/>
-        <ellipse cx="35" cy="-31" rx="7.4" ry="7.6" fill="#fffaf0"/>
-        <ellipse cx="24.6" cy="-33.5" rx="2.4" ry="5.2" fill="#f6b93a" transform="rotate(16 24.6 -33.5)"/>
-        <ellipse cx="45.4" cy="-33.5" rx="2.4" ry="5.2" fill="#f6b93a" transform="rotate(-16 45.4 -33.5)"/>
-        <circle cx="22.9" cy="-29" r=".7" fill="#6b3f22"/><circle cx="24" cy="-28.4" r=".7" fill="#6b3f22"/>
-        <circle cx="47.1" cy="-29" r=".7" fill="#6b3f22"/><circle cx="46" cy="-28.4" r=".7" fill="#6b3f22"/>
-        <ellipse cx="35" cy="-39.8" rx="8" ry="1.6" fill="#e09a26" opacity=".22"/>
-        <path d="M25.2 -45 C 23.6 -65.5 46.4 -65.5 44.8 -45 Q44.2 -39.6 35 -39.4 Q25.8 -39.6 25.2 -45 Z" fill="#f9c43f"/>
-        <ellipse cx="31.5" cy="-57.5" rx="3.6" ry="2" fill="#fff" opacity=".16"/>
-        <ellipse cx="29.8" cy="-50.4" rx="1.9" ry="1.7" fill="#f4f1e6"/><circle cx="30" cy="-50.4" r="1.3" fill="#2f8a78"/><circle cx="30.1" cy="-50.4" r=".7" fill="#111"/><circle cx="29.6" cy="-50.9" r=".3" fill="#fff"/>
-        <ellipse cx="40.2" cy="-50.4" rx="1.9" ry="1.7" fill="#f4f1e6"/><circle cx="40" cy="-50.4" r="1.3" fill="#2f8a78"/><circle cx="39.9" cy="-50.4" r=".7" fill="#111"/><circle cx="39.4" cy="-50.9" r=".3" fill="#fff"/>
-        <path d="M28 -51.7 q2 -.9 4 0 M38 -51.7 q2 -.9 4 0" stroke="#f9c43f" stroke-width="1.1" fill="none"/>
-        <path d="M33.2 -46 q1.8 1.5 3.6 0" stroke="#8a4a22" stroke-width=".65" fill="none" stroke-linecap="round"/>
+        <rect x="16" y="-62" width="38" height="44" fill="transparent"/>
+        <path d="M45 -27 q7 -2 8 -8 q-5 1 -8 3z" fill="#f2c531"/>
+        <path d="M24.5 -24 Q22.6 -36 24.2 -45 C 23 -62.5 47 -62.5 45.8 -45 Q47.6 -36 45.5 -24 Z" fill="#f7cf3d" stroke="#e2b42a" stroke-width=".8"/>
+        <ellipse cx="34" cy="-32" rx="6.2" ry="6.8" fill="#fbf0d2"/>
+        <circle cx="30.5" cy="-50" r="2.6" fill="#fff"/><circle cx="30.5" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="30.6" cy="-50" r="1.3" fill="#141414"/><circle cx="30" cy="-50.8" r=".5" fill="#fff"/>
+        <circle cx="40" cy="-50" r="2.6" fill="#fff"/><circle cx="40" cy="-50" r="2.1" fill="#3f9a3c"/><circle cx="40.1" cy="-50" r="1.3" fill="#141414"/><circle cx="39.5" cy="-50.8" r=".5" fill="#fff"/>
+        <path d="M32.2 -45.6 Q35.2 -45 38.2 -45.6 Q37.6 -42 35.2 -41.8 Q32.8 -42 32.2 -45.6Z" fill="#d6505f"/>
+        <path d="M33.2 -43.2 q2 1 4 0" stroke="#f3a3ad" stroke-width=".9" fill="none"/>
+        <ellipse cx="24" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(-25 24 -38)"/>
+        <ellipse cx="46" cy="-38" rx="2.6" ry="4" fill="#f7cf3d" transform="rotate(25 46 -38)"/>
+        <g class="kick"><ellipse cx="30" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/><ellipse cx="40" cy="-21" rx="3.4" ry="2.4" fill="#f2c531"/>
+          <path d="M27.5 -20 l1 1.4 M29.8 -19.4 l.3 1.6 M37.5 -20 l1 1.4 M39.8 -19.4 l.3 1.6" stroke="#8a5a3c" stroke-width=".7"/></g>
       </g>
       <rect x="18" y="-23" width="34" height="5" rx="2" fill="#b9806a"/>
     </g>
