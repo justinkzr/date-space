@@ -488,7 +488,7 @@ function facing(obj, t, dir = 1) {
 }
 
 function build() {
-  glows.length = 0; building = 'home';
+  glows.length = 0; archBulbs.length = 0; archGlowMats.length = 0; building = 'home';
   world = new THREE.Group(); scene.add(world);
   world.add(makeIsland());
   road = makeRoad(); world.add(road);
@@ -1217,7 +1217,7 @@ const ISLANDS = {
 };
 let balloonFire = null, balloonEnv = null, building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
 const dock = new THREE.Vector3(-4, 10, -6);
-let globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
+let archBulbs = [], archGlowMats = [], globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
 const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(-4, 10, -6) : new THREE.Vector3(-5.5, 9, -2.5));
 const spawnFor = k => ISLANDS[k].c.clone().add(k === 'memory' ? new THREE.Vector3(0, .05, 6.4) : new THREE.Vector3(2.2, .05, 6));
 
@@ -1283,9 +1283,17 @@ function buildMemoryLane() {
   const arch = tappable(new THREE.Group(), 'memories', null);
   [-1.3, 1.3].forEach(x => arch.add(mesh(cyl(.13, .15, 3.2, 12), '#fff6ea', { pos: [x, 1.6, 0] })));
   arch.add(mesh(new THREE.TorusGeometry(1.3, .12, 10, 32, Math.PI), '#fff6ea', { pos: [0, 3.2, 0] }));
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshStandardMaterial({ map: textTexture('Memory Lane'), roughness: .6, side: THREE.DoubleSide }));
+  const signTex = textTexture('Memory Lane');
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, roughness: .6, side: THREE.DoubleSide }));
+  archGlowMats.push(sign.material);
   sign.position.set(0, 3.55, .14); arch.add(sign);
-  for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI; arch.add(mesh(sph(.12, 8, 6), ['#f6a5b5', '#fff', '#f9d48a', '#c3a6f0'][k % 4], { pos: [Math.cos(a) * 1.3, 3.2 + Math.sin(a) * 1.3, .12], cast: false })); }
+  for (let k = 0; k <= 10; k++) {
+    const a = k / 10 * Math.PI, col = ['#f6a5b5', '#fff', '#f9d48a', '#c3a6f0'][k % 4];
+    const b = mesh(sph(.12, 8, 6), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0 }), { pos: [Math.cos(a) * 1.3, 3.2 + Math.sin(a) * 1.3, .12], cast: false });
+    b.userData.twinkle = k; archBulbs.push(b); arch.add(b);
+  }
+  [-1.3, 1.3].forEach(x => { const l = glow(arch, [x, 2.55, .32], { color: '#ffc979', max: 3.5, dist: 5, halo: 1.2 }); l.bulb.scale.setScalar(.6); });
+  glow(arch, [0, 3.55, .9], { color: '#ffd6e2', max: 4, dist: 6, bulb: false, halo: .01, pool: false });
   arch.position.set(0, 0, 8.4); g.add(arch);
   // lamp posts with string lights, benches, flower beds
   const lampsPos = [[-6.6, 3.8], [6.6, 3.8], [-7.2, -3], [7.2, -3]];
@@ -1591,11 +1599,14 @@ function applyGlows() {
     g.halo.visible = n > 0; g.halo.material.opacity = n * (here ? .55 : .95); g.halo.scale.setScalar(g.haloSize * (here ? 1 : 2.6));
     if (g.pool) { g.pool.visible = n > 0 && !here; g.pool.material.opacity = n * .85; }
   }
+  archGlowMats.forEach(m => { m.emissive.set(n ? '#ffffff' : '#000'); m.emissiveIntensity = n * .45; });
   clockFaces.forEach(m => { m.emissive.set(n ? '#ffe7b0' : '#000'); m.emissiveIntensity = n * .38; });
   if (balloonEnv) { balloonEnv.emissive.set('#ff8a4a'); balloonEnv.emissiveIntensity = n * .22; }
   if (globeMat) { globeMat.emissive.set(n ? '#fff4d6' : '#000'); globeMat.emissiveIntensity = n * .35; }
 }
 function updateGlows(t, calm) {
+  const nl = nightLevel();
+  archBulbs.forEach(b => { b.material.emissiveIntensity = nl ? nl * (calm ? 1.4 : 1 + .8 * Math.sin(t * 3 + b.userData.twinkle * 1.3)) : 0; });
   if (calm) return;
   if (balloonFire) {
     const burst = (Math.sin(t * .8) > .55 || flight) ? 1.25 : .8, f = burst * (.85 + .2 * Math.sin(t * 23) * Math.sin(t * 13));
