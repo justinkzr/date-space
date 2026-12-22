@@ -405,6 +405,7 @@ ${flowers}
       hop();
       const r = avatars.getBoundingClientRect();
       FX.hearts(r.left + r.width / 2, r.top + 10, 10);
+      bubble('huss huss huss! 💕', r.left + r.width / 2, r.top);
       return;
     }
     const pet = e.target.closest('[data-pet]');

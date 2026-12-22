@@ -672,11 +672,30 @@ function bubble(text, obj, dy) {
   b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.append(b); setTimeout(() => b.remove(), 1600);
 }
 let wheeUntil = 0, yipAt = -9, hopAt = -9;
+// Tap us: "huss, huss, huss!" (her, him, then both), a hop and a lean-in on each beat.
+const HUSS = .45;
+let hussAt = -9, hussSaid = 3;
+function huss(t) {
+  const { him, her, bob } = avatars.userData, h = t - hussAt, beat = Math.floor(h / HUSS);
+  if (walking || beat > 2) { him.rotation.z = her.rotation.z = 0; hussSaid = 3; return; }
+  const up = Math.sin((h / HUSS - beat) * Math.PI);
+  if (!reduced()) {
+    bob.position.y = up * (beat === 2 ? .45 : .22);
+    her.rotation.z = beat !== 1 ? -up * .16 : 0;
+    him.rotation.z = beat !== 0 ? up * .16 : 0;
+  }
+  while (hussSaid <= beat) {
+    const who = [her, him, avatars][hussSaid], last = hussSaid === 2, k = avatars.userData.base || 1;
+    bubble(last ? 'huss! 💕' : 'huss', who, (last ? 3.5 : 2.7) * k);
+    const [x, y] = screenOf(who, 2.4 * k); window.FX?.hearts(x, y, last ? 8 : 3);
+    hussSaid++;
+  }
+}
 function activate(o, e) {
   const d = o.userData, now = clock.elapsedTime;
   if (d.act === 'nailong') { wheeUntil = now + 3.2; bubble('wheee! 💛', o, 1.8); const [x, y] = screenOf(o, 1); window.FX?.hearts(x, y, 6, ['💛', '✨']); return; }
   if (d.act === 'pup') { yipAt = now; bubble('woof! 🐾', o, 1.6); const [x, y] = screenOf(o, 1); window.FX?.hearts(x, y, 5, ['🐾', '💕']); return; }
-  if (d.act === 'us') { hopAt = now; const [x, y] = screenOf(o, 2.4); window.FX?.hearts(x, y, 8); return; }
+  if (d.act === 'us') { if (!walking && hussSaid > 2) { hussAt = now; hussSaid = 0; } return; }
   if (d.act === 'tree') { wheeUntil = now + 1.6; return; }
   if (d.act === 'lamp') { const [x, y] = screenOf(o, 3.2); window.FX?.hearts(x, y, 5, ['✨', '⭐']); return; }
   if (d.act === 'fly') { if (!flight) showFlyMenu(); return; }
@@ -727,6 +746,7 @@ function frame() {
     const h = t - hopAt; avatars.userData.bob.position.y = h < .5 ? Math.sin(h / .5 * Math.PI) * .45 : 0;
     if (!calm) avatars.userData.him.userData.head.rotation.z = Math.sin(t * 1.3) * .05;
   }
+  if (hussSaid < 3 || t - hussAt < HUSS * 3 + .2) huss(t);
 
   if (!calm) {
     const whee = t < wheeUntil;
@@ -1767,3 +1787,4 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
