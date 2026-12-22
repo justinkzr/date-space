@@ -10,7 +10,7 @@ const TOD = {
 };
 
 let renderer, scene, camera, container, labelLayer, raf = 0, clock, handlers = {}, names = ['Me', 'You'];
-let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, pup, nailong, balloon, clouds = [], smoke = [];
+let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, pup, nailong, bigNailong, punch, balloon, clouds = [], smoke = [];
 let clockFaces = [], clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
@@ -276,6 +276,59 @@ function makePup() {
   p.scale.setScalar(.95);
   return p;
 }
+// Big Nailong: the same plush, giant size. The inner group squashes when he bounces.
+function makeBigNailong() {
+  const inner = makeNailong(), g = new THREE.Group();
+  inner.name = 'jelly'; inner.scale.setScalar(1); g.add(inner);
+  g.scale.setScalar(1.75);
+  return g;
+}
+// Punch, the baby macaque who takes his orangutan plush everywhere. Both sit facing +z, Punch hugging it.
+function makePunch() {
+  const g = new THREE.Group(), F = '#b08d68', FD = '#957352', SK = '#f0b9a4', O = '#c8652c', OD = '#b05524', OF = '#e9c49c';
+  const limb = (parent, a, b, rad, col) => { // a soft limb from point a to point b
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B), m = mesh(cap(rad, len), col);
+    m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); parent.add(m); return m;
+  };
+  const eyes = (head, x, y, z, rad) => [-1, 1].forEach(sd => {
+    head.add(mesh(sph(rad, 14, 10), '#1c1416', { pos: [sd * x, y, z], scale: [1, 1.1, .6], mat: { roughness: .3 }, cast: false }));
+    head.add(mesh(sph(rad * .28, 6, 4), '#ffffff', { pos: [sd * x - rad * .3, y + rad * .4, z + rad * .55], cast: false }));
+  });
+  // the plush: shaggy orange, bigger than he is, long floppy arms
+  const o = new THREE.Group(); o.name = 'plush'; o.position.set(.34, 0, 0); o.rotation.set(0, -.12, -.08); g.add(o);
+  o.add(mesh(sph(.36, 24, 18), O, { scale: [1, 1.15, .85], pos: [0, .4, 0] }));
+  limb(o, [.3, .62, .05], [.5, .12, .24], .085, OD); limb(o, [-.26, .6, .12], [-.3, .2, .36], .085, OD);
+  [-1, 1].forEach(sd => { limb(o, [sd * .2, .14, .12], [sd * .3, .11, .46], .1, OD); o.add(mesh(sph(.095, 12, 10), OF, { pos: [sd * .3, .12, .58], scale: [1, 1.1, .6] })); });
+  o.add(mesh(sph(.085, 12, 10), OF, { pos: [.51, .07, .26] }));
+  const oh = new THREE.Group(); oh.position.set(0, .98, .03); o.add(oh);
+  oh.add(mesh(sph(.33, 28, 20), O));
+  oh.add(mesh(sph(.23, 24, 18), OF, { scale: [1.05, .85, .5], pos: [0, .05, .23], cast: false }));
+  oh.add(mesh(sph(.19, 24, 18), OF, { scale: [1.15, .8, .75], pos: [0, -.12, .26], cast: false }));
+  eyes(oh, .09, .07, .335, .036);
+  oh.add(mesh(new THREE.TorusGeometry(.075, .012, 6, 16, Math.PI), '#7a4a34', { pos: [0, -.1, .4], rot: [.15, 0, Math.PI], cast: false }));
+  for (let k = -1; k <= 1; k++) oh.add(mesh(new THREE.ConeGeometry(.05, .2, 8), OD, { pos: [k * .07, .36, 0], rot: [0, 0, -k * .5] })); // tuft
+  // Punch himself
+  const m = new THREE.Group(); m.name = 'punch'; m.position.set(-.26, 0, .1); m.rotation.y = .3; g.add(m);
+  m.add(mesh(sph(.25, 24, 18), F, { scale: [1, 1.15, .95], pos: [0, .28, 0] }));
+  m.add(mesh(sph(.17, 20, 14), '#d9c0a0', { scale: [1, 1.2, .5], pos: [0, .28, .15], cast: false }));
+  [-1, 1].forEach(sd => { limb(m, [sd * .15, .12, .1], [sd * .2, .09, .32], .075, F); m.add(mesh(sph(.075, 12, 10), SK, { pos: [sd * .2, .08, .42], scale: [.9, .75, 1.2] })); });
+  limb(m, [.17, .42, .08], [.44, .46, .3], .06, FD); m.add(mesh(sph(.065, 12, 10), SK, { pos: [.5, .47, .32] })); // hugging arm
+  limb(m, [-.2, .42, .08], [.1, .3, .34], .06, FD); m.add(mesh(sph(.065, 12, 10), SK, { pos: [.16, .3, .36] }));
+  limb(m, [0, .12, -.22], [-.08, .24, -.36], .045, FD); // stubby macaque tail
+  const h = new THREE.Group(); h.name = 'phead'; h.position.set(.03, .78, .06); m.add(h);
+  h.add(mesh(sph(.31, 28, 20), F));
+  [-1, 1].forEach(sd => { // big pink ears
+    h.add(mesh(sph(.12, 16, 12), F, { scale: [1, 1.1, .45], pos: [sd * .31, .03, 0], rot: [0, sd * .35, 0] }));
+    h.add(mesh(sph(.085, 16, 12), SK, { scale: [1, 1.1, .4], pos: [sd * .325, .03, .035], rot: [0, sd * .35, 0], cast: false }));
+  });
+  [-1, 1].forEach(sd => h.add(mesh(sph(.14, 20, 14), SK, { scale: [1, 1.05, .5], pos: [sd * .085, .03, .235], cast: false }))); // heart-shaped face
+  h.add(mesh(sph(.15, 20, 14), SK, { scale: [1.1, .8, .75], pos: [0, -.11, .235], cast: false }));
+  eyes(h, .095, .025, .3, .042);
+  [-1, 1].forEach(sd => { h.add(mesh(sph(.013, 6, 5), '#8a5a4c', { pos: [sd * .025, -.065, .345], cast: false })); h.add(mesh(sph(.04, 10, 8), '#ee9a90', { pos: [sd * .15, -.075, .29], scale: [1, .7, .4], cast: false })); });
+  h.add(mesh(new THREE.TorusGeometry(.045, .009, 6, 14, Math.PI), '#8a4a44', { pos: [0, -.115, .345], rot: [.2, 0, Math.PI], cast: false }));
+  g.scale.setScalar(.95);
+  return g;
+}
 function makeLamp() {
   const l = new THREE.Group();
   l.add(mesh(cyl(.09, .12, 3, 10), '#5b5566', { pos: [0, 1.5, 0] }));
@@ -514,6 +567,8 @@ function build() {
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
   buildGarden();
   { const f = tappable(makeBonfire(), 'fire', null); f.position.set(-4.3, 0, -.8); world.add(f); }
+  bigNailong = tappable(makeBigNailong(), 'bigNailong', null); bigNailong.position.set(-4.4, 0, -4); bigNailong.rotation.y = .2; world.add(bigNailong);
+  punch = tappable(makePunch(), 'punch', null); punch.position.set(-5.7, 0, 1.1); punch.rotation.y = .3; world.add(punch);
   buildIslands();
 
   avatars = tappable(makeAvatars(), 'us', null); world.add(avatars);
@@ -671,7 +726,7 @@ function bubble(text, obj, dy) {
   const b = document.createElement('div'); b.className = 'fx-bubble'; b.textContent = text;
   b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.append(b); setTimeout(() => b.remove(), 1600);
 }
-let wheeUntil = 0, yipAt = -9, hopAt = -9;
+let wheeUntil = 0, yipAt = -9, boingAt = -9, punchAt = -9, hopAt = -9;
 // Tap us: "huss, huss, huss!" (her, him, then both), a hop and a lean-in on each beat.
 const HUSS = .45;
 let hussAt = -9, hussSaid = 3;
@@ -696,6 +751,8 @@ function activate(o, e) {
   if (d.act === 'nailong') { wheeUntil = now + 3.2; bubble('wheee! 💛', o, 1.8); const [x, y] = screenOf(o, 1); window.FX?.hearts(x, y, 6, ['💛', '✨']); return; }
   if (d.act === 'pup') { yipAt = now; bubble('woof! 🐾', o, 1.6); const [x, y] = screenOf(o, 1); window.FX?.hearts(x, y, 5, ['🐾', '💕']); return; }
   if (d.act === 'us') { if (!walking && hussSaid > 2) { hussAt = now; hussSaid = 0; } return; }
+  if (d.act === 'bigNailong') { boingAt = now; bubble('BOING! 💛', o, 3.4); const [x, y] = screenOf(o, 2.4); window.FX?.hearts(x, y, 10, ['💛', '✨', '⭐']); return; }
+  if (d.act === 'punch') { punchAt = now; bubble('ooh ooh! 🐒', o, 1.5); const [x, y] = screenOf(o, 1); window.FX?.hearts(x, y, 6, ['🍌', '🧡', '🐒']); return; }
   if (d.act === 'tree') { wheeUntil = now + 1.6; return; }
   if (d.act === 'lamp') { const [x, y] = screenOf(o, 3.2); window.FX?.hearts(x, y, 5, ['✨', '⭐']); return; }
   if (d.act === 'fly') { if (!flight) showFlyMenu(); return; }
@@ -756,6 +813,18 @@ function frame() {
     pup.position.y = pup0;
     pup.getObjectByName('tail').rotation.z = Math.sin(t * (y < 2 ? 22 : 10)) * .6;
     pup.getObjectByName('head').rotation.z = Math.sin(t * .9) * .12;
+    { // Big Nailong breathes and sways; tapped, he does two jelly bounces
+      const b = t - boingAt, j = bigNailong.getObjectByName('jelly'), on = b < 1.3, u = on ? b / .65 % 1 : 0;
+      const fade = on ? 1 - b / 1.3 * .5 : 0, sq = on ? -Math.cos(u * Math.PI * 2) * .16 * fade : Math.sin(t * 1.8) * .012;
+      j.position.y = on ? Math.sin(u * Math.PI) * .5 * fade : 0;
+      j.scale.set(1 - sq * .7, 1 + sq, 1 - sq * .7); j.rotation.z = Math.sin(t * 1.1) * .035;
+    }
+    { // Punch nuzzles his plush; tapped, he hops and squeezes it
+      const b = t - punchAt, up = b < 1.2 ? Math.abs(Math.sin(b / .4 * Math.PI)) : 0;
+      const m = punch.getObjectByName('punch'), o = punch.getObjectByName('plush');
+      m.position.y = up * .16; o.position.y = up * .1; o.rotation.z = -.08 + up * .16 + Math.sin(t * 1.3) * .02;
+      m.getObjectByName('phead').rotation.z = -.12 + Math.sin(t * 1.3) * .06 - up * .1;
+    }
     if (!flight) {
       balloon.position.y = dock.y + Math.sin(t * .6) * .5; balloon.rotation.y = t * .08;
       balloon.position.x = dock.x + Math.sin(t * .05) * 2.5; balloon.position.z = dock.z + Math.cos(t * .05) * 1.5;
@@ -905,7 +974,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [-3, -1.4, 2.4], [2.5, 6.5, 2.8]];
+  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-4.4, -4, 1.9], [-5.7, 1.1, 1.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [7.2, 6.6, 2], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
@@ -969,7 +1038,7 @@ function buildMilestone(kind) {
     g.add(mesh(box(2.2, .1, .1), '#6b4a3a', { pos: [0, 2.2, 0] }));
     [-.6, .6].forEach(x => g.add(mesh(cyl(.02, .02, 1.3, 4), '#6b4a3a', { pos: [x, 1.55, 0] })));
     g.add(mesh(rbox(1.5, .1, .5, .04), WOOD, { pos: [0, .9, 0] }), mesh(rbox(1.5, .4, .07, .03), WOOD, { pos: [0, 1.15, -.22] }));
-    g.position.set(-3, 0, -1.4); g.rotation.y = .2;
+    g.position.set(7.2, 0, 6.6); g.rotation.y = .3;
   }
   return g;
 }
@@ -1787,4 +1856,5 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
 
