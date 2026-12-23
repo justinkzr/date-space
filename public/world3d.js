@@ -10,11 +10,12 @@ const TOD = {
 };
 
 let renderer, scene, camera, container, labelLayer, raf = 0, clock, handlers = {}, names = ['Me', 'You'];
-let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, pup, nailong, bigNailong, punch, balloon, clouds = [], smoke = [];
+let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, pup, nailong, bigNailong, punch, playground, balloon, clouds = [], smoke = [];
 let clockFaces = [], clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
-const R = 13.8; // island radius
+const R = 16.5; // island radius
+const PLAY = { x: 5.4, z: 11, ry: .46 }; // playground centre
 
 // ---------- helpers ----------
 const mat = (color, o = {}) => {
@@ -96,10 +97,10 @@ function makeIsland() {
   g.add(mesh(sph(3.6, 32, 16), '#a2d293', { scale: [1, .42, .75], pos: [4.6, -.7, -7.6], receive: true, cast: false }));
   // flowers & tufts
   const cols = ['#f6a5b5', '#ffffff', '#f9d48a', '#c3a6f0'];
-  for (let i = 0; i < 70; i++) {
-    const a = i * 2.39996, r = Math.sqrt((i + .5) / 70) * (R - 1);
+  for (let i = 0; i < 96; i++) {
+    const a = i * 2.39996, r = Math.sqrt((i + .5) / 96) * (R - 1);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.abs(roadDist(x, z)) < 1.4) continue;
+    if (Math.abs(roadDist(x, z)) < 1.4 || onPlayground(x, z)) continue;
     if (i % 3 === 0) {
       g.add(mesh(cyl(.02, .02, .3, 4), '#5f8f5f', { pos: [x, .15, z], cast: false }));
       g.add(mesh(sph(.11, 8, 6), cols[i % 4], { pos: [x, .32, z], cast: false }));
@@ -123,12 +124,16 @@ function roadDist(x, z) {
 }
 function makeRoad() {
   curve = roadCurve();
-  roadSamples = curve.getSpacedPoints(200);
+  // the path carries straight on from the first point to the island's edge
+  const p0 = curve.getPointAt(0), t0 = curve.getTangentAt(0), ext = [];
+  for (let k = 7; k >= 1; k--) ext.push(p0.clone().addScaledVector(t0, -k * .35));
+  roadSamples = [...ext, ...curve.getSpacedPoints(200)];
+  const tans = roadSamples.map((_, i) => i < ext.length ? t0 : curve.getTangentAt((i - ext.length) / 200));
   const g = new THREE.Group();
   const ribbon = (w, y, color) => {
     const n = roadSamples.length, pos = [], idx = [];
     for (let i = 0; i < n; i++) {
-      const t = curve.getTangentAt(i / (n - 1)), p = roadSamples[i];
+      const t = tans[i], p = roadSamples[i];
       const nx = -t.z, nz = t.x;
       pos.push(p.x + nx * w / 2, y, p.z + nz * w / 2, p.x - nx * w / 2, y, p.z - nz * w / 2);
       if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
@@ -140,8 +145,8 @@ function makeRoad() {
   g.add(ribbon(2.1, .03, '#d9c2a6'));
   g.add(ribbon(1.8, .05, '#f1dfca'));
   const dash = box(.34, .02, .08);
-  for (let i = 4; i < 196; i += 7) {
-    const p = roadSamples[i], t = curve.getTangentAt(i / 200);
+  for (let i = 5; i < roadSamples.length - 4; i += 7) {
+    const p = roadSamples[i], t = tans[i];
     g.add(mesh(dash, '#ffffff', { pos: [p.x, .07, p.z], rot: [0, -Math.atan2(t.z, t.x), 0], cast: false, receive: true }));
   }
   return g;
@@ -173,8 +178,6 @@ function makeTree() {
   nailong = makeNailong(); nailong.position.set(0, -2.36, -.05); nailong.rotation.y = Math.PI / 2 - .25;
   swing.add(tappable(nailong, 'nailong', null));
   t.add(swing);
-  pup = makePup(); pup.position.set(2.6, 0, 1.3); pup.rotation.y = .35;
-  t.add(tappable(pup, 'pup', null));
   return t;
 }
 // Nailong plush: one smooth egg shape (tall dome head flowing into a pear body),
@@ -328,6 +331,95 @@ function makePunch() {
   h.add(mesh(new THREE.TorusGeometry(.045, .009, 6, 14, Math.PI), '#8a4a44', { pos: [0, -.115, .345], rot: [.2, 0, Math.PI], cast: false }));
   g.scale.setScalar(.95);
   return g;
+}
+// ---------- playground ----------
+const onPlayground = (x, z, pad = .3) => {
+  const dx = x - PLAY.x, dz = z - PLAY.z, c = Math.cos(PLAY.ry), n = Math.sin(PLAY.ry);
+  return Math.hypot((dx * c - dz * n) / (4.9 + pad), (dx * n + dz * c) / (3 + pad)) < 1;
+};
+let seesaw = null, trampMat = null, slideBall = null, ballAt = -9, partyUntil = 0;
+function makePlayground() {
+  const g = new THREE.Group(), PINK = '#f28aa5', BLUE = '#6bb6e8', YEL = '#ffd166', MINT = '#7fd1ae', LILAC = '#b9a3ec', WOOD = '#b07a52';
+  // soft rubber ground with a lighter rim
+  g.add(mesh(cyl(1, 1, .08, 48), '#f7c9a9', { scale: [4.9, 1, 3], pos: [0, .03, 0], receive: true, cast: false }));
+  g.add(mesh(cyl(1, 1, .08, 48), '#fbdcc4', { scale: [4.6, 1, 2.7], pos: [0, .045, 0], receive: true, cast: false }));
+  // slide: ladder and platform on the left, chute running down to the right
+  const sl = new THREE.Group(); sl.position.set(-3.1, .08, -.75); sl.rotation.y = -.12; g.add(sl);
+  [[-.4, -.38], [-.4, .38], [.4, -.38], [.4, .38]].forEach(([x, z]) => sl.add(mesh(cyl(.06, .06, 2.5, 10), PINK, { pos: [x, 1.25, z] }), mesh(sph(.09, 10, 8), YEL, { pos: [x, 2.52, z] })));
+  sl.add(mesh(rbox(.95, .1, .9, .04), WOOD, { pos: [0, 1.62, 0] }));
+  sl.add(mesh(new THREE.ConeGeometry(.85, .6, 4), LILAC, { pos: [0, 2.8, 0], rot: [0, Math.PI / 4, 0] }));
+  for (let k = 0; k < 5; k++) sl.add(mesh(cyl(.035, .035, .72, 8), YEL, { pos: [-.44, .3 + k * .3, 0], rot: [Math.PI / 2, 0, 0] }));
+  const ch = new THREE.Vector3(2.15, .22, 0), top = new THREE.Vector3(.45, 1.66, 0), len = ch.distanceTo(top), ang = Math.atan2(ch.y - top.y, ch.x - top.x);
+  const chute = new THREE.Group(); chute.position.copy(top).lerp(ch, .5); chute.rotation.z = ang; sl.add(chute);
+  chute.add(mesh(rbox(len, .08, .72, .03), BLUE, { receive: true }));
+  [-1, 1].forEach(sd => chute.add(mesh(rbox(len, .2, .09, .03), BLUE, { pos: [0, .09, sd * .37] })));
+  sl.add(mesh(rbox(.6, .08, .72, .03), BLUE, { pos: [2.36, .2, 0], receive: true }), mesh(cyl(.05, .05, .2, 8), PINK, { pos: [2.4, .1, 0] }));
+  slideBall = mesh(sph(.2, 18, 14), '#ff7f8f'); slideBall.add(mesh(new THREE.TorusGeometry(.195, .03, 8, 24), '#ffffff', { cast: false }));
+  slideBall.userData.path = [new THREE.Vector3(0, 1.88, 0), new THREE.Vector3(.5, 1.9, 0), new THREE.Vector3(2.15, .5, 0), new THREE.Vector3(2.65, .45, 0), new THREE.Vector3(3.3, .2, .1)];
+  sl.add(slideBall);
+  // seesaw at the front
+  const ss = new THREE.Group(); ss.position.set(-.75, .08, 1.25); g.add(ss);
+  ss.add(mesh(new THREE.ConeGeometry(.42, .62, 4), MINT, { pos: [0, .28, 0], rot: [0, Math.PI / 4, 0] }));
+  seesaw = new THREE.Group(); seesaw.position.y = .58; ss.add(seesaw);
+  seesaw.add(mesh(rbox(3.6, .1, .42, .04), YEL));
+  [-1, 1].forEach(sd => {
+    seesaw.add(mesh(cyl(.52, .52, .1, 24), PINK, { pos: [sd * 1.6, .03, 0], receive: true }));
+    seesaw.add(mesh(cyl(.03, .03, .4, 8), MINT, { pos: [sd * .95, .24, 0] }), mesh(cyl(.035, .035, .4, 8), MINT, { pos: [sd * .95, .44, 0], rot: [Math.PI / 2, 0, 0] }));
+    const seat = new THREE.Object3D(); seat.name = sd < 0 ? 'seatL' : 'seatR'; seat.position.set(sd * 1.6, .08, 0); seesaw.add(seat);
+  });
+  // trampoline, big enough for Big Nailong
+  const tr = new THREE.Group(); tr.name = 'tramp'; tr.position.set(2.5, .08, -.55); g.add(tr);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; tr.add(mesh(cyl(.05, .05, .5, 8), '#8a8398', { pos: [Math.cos(a) * 1.42, .25, Math.sin(a) * 1.42] })); }
+  tr.add(mesh(new THREE.TorusGeometry(1.45, .13, 10, 40), BLUE, { rot: [Math.PI / 2, 0, 0], pos: [0, .5, 0] }));
+  trampMat = mesh(new THREE.SphereGeometry(1.42, 32, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#4a4a68', { pos: [0, .5, 0], scale: [1, .03, 1], receive: true, cast: false, mat: { side: THREE.DoubleSide } });
+  tr.add(trampMat);
+  { const top = new THREE.Object3D(); top.name = 'trampTop'; top.position.y = .5; tr.add(top); }
+  // sandpit with a castle, bucket and spade
+  const sp = new THREE.Group(); sp.position.set(2.75, .08, 1.62); sp.scale.setScalar(.85); g.add(sp);
+  sp.add(mesh(cyl(.8, .8, .14, 28), '#f0d79a', { pos: [0, .07, 0], receive: true, cast: false }), mesh(new THREE.TorusGeometry(.82, .09, 8, 28), MINT, { rot: [Math.PI / 2, 0, 0], pos: [0, .12, 0] }));
+  [[-.2, -.1, .2, .34], [.12, -.22, .15, .26], [-.42, .16, .14, .22]].forEach(([x, z, rd, h]) => { sp.add(mesh(cyl(rd * .8, rd, h, 14), '#e6c67f', { pos: [x, .14 + h / 2, z] }), mesh(new THREE.ConeGeometry(rd * .7, rd, 14), '#e6c67f', { pos: [x, .14 + h + rd / 2, z] })); });
+  sp.add(mesh(cyl(.14, .1, .22, 14), PINK, { pos: [.4, .25, .2] }), mesh(cyl(.02, .02, .4, 6), BLUE, { pos: [.05, .32, .4], rot: [.3, 0, .3] }), mesh(sph(.08, 10, 8), BLUE, { pos: [.11, .15, .35], scale: [1, 1, .4] }));
+  glow(g, [.3, 3, 3.4], { color: '#ffd9a8', max: 14, dist: 9, bulb: false, halo: .001, pool: false }); // lights their faces at night
+  // party lights strung between two posts at the back
+  const P = [[-4.25, -1.5], [0, -2.75], [4.25, -1.5]];
+  P.forEach(([x, z], k) => { g.add(mesh(cyl(.05, .07, 3.1, 8), WOOD, { pos: [x, 1.55, z] })); if (k === 1) glow(g, [x, 3.15, z + .3], { color: '#ffcf8a', max: 7, dist: 8, halo: 2 }); else g.add(mesh(sph(.1, 10, 8), YEL, { pos: [x, 3.15, z] })); });
+  const cols = ['#ff6b6b', '#ffd166', '#6bd47a', '#6bb6ff', '#ff9ad5'];
+  for (let s = 0; s < 2; s++) for (let k = 0; k < 9; k++) {
+    const u = (k + .5) / 9, c = cols[(k + s * 4) % 5], b = mesh(sph(.085, 10, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0 }), { cast: false });
+    b.position.set(P[s][0] + (P[s + 1][0] - P[s][0]) * u, 3.05 - Math.sin(u * Math.PI) * .5, P[s][1] + (P[s + 1][1] - P[s][1]) * u);
+    b.userData.twinkle = k + s * 9; archBulbs.push(b); g.add(b);
+  }
+  return g;
+}
+// The three friends play here; tap the bonfire and they come over to warm up for a while, then go back.
+let crew = [], fireUntil = -9;
+function setupCrew() {
+  const at = (name, ry) => () => { const p = playground.getObjectByName(name).getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, ry + PLAY.ry]; };
+  crew = [
+    { o: pup, k: 0, play: at('seatL', .75), fire: [-6.8, 0, 2.2, .15] },
+    { o: punch, k: 0, play: at('seatR', -.45), fire: [-5.7, 0, 1.1, .3] },
+    { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [-4.4, 0, -4, .2] },
+  ];
+}
+function updateCrew(dt, t, calm) {
+  const party = t < partyUntil ? 1 : 0;
+  if (!calm) seesaw.rotation.z = Math.sin(t * (party ? 4.6 : 2.1)) * (crew[0].k + crew[1].k > .1 ? .05 : party ? .24 : .17);
+  playground.updateWorldMatrix(true, true);
+  crew.forEach((c, i) => {
+    const want = t < fireUntil ? 1 : 0;
+    c.k = calm ? want : THREE.MathUtils.clamp(c.k + Math.sign(want - c.k) * dt / (3 + i * .35), 0, 1);
+    const a = c.play(), b = c.fire, e = ease(c.k), going = c.k > 0 && c.k < 1;
+    c.o.position.set(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + (going ? Math.abs(Math.sin(c.k * Math.PI * 7)) * .55 : 0), a[2] + (b[2] - a[2]) * e);
+    let ry = c.k < .5 ? a[3] : b[3];
+    if (going) ry = want ? Math.atan2(b[0] - a[0], b[2] - a[2]) : Math.atan2(a[0] - b[0], a[2] - b[2]);
+    const d = Math.atan2(Math.sin(ry - c.o.rotation.y), Math.cos(ry - c.o.rotation.y));
+    c.o.rotation.y += d * (calm ? 1 : Math.min(1, dt * 7));
+  });
+  // a ball rolls down the slide every so often, or when you tap the playground
+  if (!calm && t - ballAt > 9) ballAt = t;
+  const u = THREE.MathUtils.clamp((t - ballAt) / 1.9, 0, 1), p = slideBall.userData.path, f = (calm ? 0 : u * u * (1.6 - .6 * u)) * (p.length - 1), n = Math.min(p.length - 2, Math.floor(f));
+  slideBall.position.lerpVectors(p[n], p[n + 1], f - n); slideBall.rotation.z = -f * 3.2;
+  const fade = t - ballAt; slideBall.scale.setScalar(fade > 4 && fade < 9 && !calm ? Math.max(.001, 1 - (fade - 4) * 3) : Math.min(1, .001 + Math.max(0, fade) * 5));
 }
 function makeLamp() {
   const l = new THREE.Group();
@@ -561,14 +653,17 @@ function build() {
   building = 'home';
   [[.04, -1], [.72, 1]].forEach(([t, side]) => { const l = streetLamp(); placeOnRoad(l, t, side, 1.45); world.add(l); });
   { const porch = glow(house, [0, 2.45, 2.0], { color: '#ffc979', max: 7, dist: 7 }); porch.bulb.scale.setScalar(.6); }
-  [[-11.4, -1.6], [-1.6, 9.9], [11.2, 2.2]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
+  [[-11.4, -1.6], [-1.6, 9.9], [11.8, 2.6]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
   extras = new THREE.Group(); world.add(extras);
   balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
   buildGarden();
   { const f = tappable(makeBonfire(), 'fire', null); f.position.set(-4.3, 0, -.8); world.add(f); }
-  bigNailong = tappable(makeBigNailong(), 'bigNailong', null); bigNailong.position.set(-4.4, 0, -4); bigNailong.rotation.y = .2; world.add(bigNailong);
-  punch = tappable(makePunch(), 'punch', null); punch.position.set(-5.7, 0, 1.1); punch.rotation.y = .3; world.add(punch);
+  playground = tappable(makePlayground(), 'playground', null); playground.position.set(PLAY.x, 0, PLAY.z); playground.rotation.y = PLAY.ry; world.add(playground);
+  pup = tappable(makePup(), 'pup', null); world.add(pup);
+  bigNailong = tappable(makeBigNailong(), 'bigNailong', null); world.add(bigNailong);
+  punch = tappable(makePunch(), 'punch', null); world.add(punch);
+  setupCrew();
   buildIslands();
 
   avatars = tappable(makeAvatars(), 'us', null); world.add(avatars);
@@ -653,7 +748,7 @@ function fitDistance() {
   const aspect = container.clientWidth / Math.max(1, container.clientHeight);
   const v = THREE.MathUtils.degToRad(camera.fov) / 2, hfov = Math.atan(Math.tan(v) * aspect);
   const rr = ISLANDS[island]?.r ?? R;
-  const need = (aspect < .8 ? rr * (island === 'home' ? .8 : 1.08) : rr + 1.6) / Math.tan(Math.min(v, hfov));
+  const need = (aspect < .8 ? rr * (island === 'home' ? .7 : 1.08) : rr + (island === 'home' ? 1.3 : 1.6)) / Math.tan(Math.min(v, hfov));
   return THREE.MathUtils.clamp(need * (aspect < .8 ? 1 : .84), 20, 80);
 }
 function updateCamera(dt) {
@@ -726,7 +821,7 @@ function bubble(text, obj, dy) {
   const b = document.createElement('div'); b.className = 'fx-bubble'; b.textContent = text;
   b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.append(b); setTimeout(() => b.remove(), 1600);
 }
-let wheeUntil = 0, yipAt = -9, boingAt = -9, punchAt = -9, hopAt = -9;
+let bounceH = .5, wheeUntil = 0, yipAt = -9, boingAt = -9, punchAt = -9, hopAt = -9;
 // Tap us: "huss, huss, huss!" (her, him, then both), a hop and a lean-in on each beat.
 const HUSS = .45;
 let hussAt = -9, hussSaid = 3;
@@ -757,7 +852,8 @@ function activate(o, e) {
   if (d.act === 'lamp') { const [x, y] = screenOf(o, 3.2); window.FX?.hearts(x, y, 5, ['✨', '⭐']); return; }
   if (d.act === 'fly') { if (!flight) showFlyMenu(); return; }
   if (d.act === 'globe') { globeBoost = now + 2.5; const [x, y] = screenOf(o, 4.6); window.FX?.hearts(x, y, 6, ['🌍', '✈️', '💕']); return; }
-  if (d.act === 'fire') { fireBoost = now + 2.2; const [x, y] = screenOf(o, 1.4); window.FX?.hearts(x, y, 7, ['🔥', '✨', '🧡']); return; }
+  if (d.act === 'playground') { partyUntil = now + 4; ballAt = now; fireUntil = -9; bubble('play time! 🛝', o, 3.6); const [x, y] = screenOf(o, 2); window.FX?.hearts(x, y, 10, ['🎈', '✨', '💛', '⭐']); return; }
+  if (d.act === 'fire') { fireBoost = now + 2.2; fireUntil = now + 25; const [x, y] = screenOf(o, 1.4); window.FX?.hearts(x, y, 7, ['🔥', '✨', '🧡']); return; }
   if (d.act === 'fountain') { const [x, y] = screenOf(o, 1.6); window.FX?.hearts(x, y, 6, ['💧', '💙', '✨']); fountainBoost = now + 2; return; }
   if (d.act === 'noPlaces') return handlers.memories?.();
   const go = () => {
@@ -805,16 +901,26 @@ function frame() {
   }
   if (hussSaid < 3 || t - hussAt < HUSS * 3 + .2) huss(t);
 
+  updateCrew(dt, t, calm);
   if (!calm) {
     const whee = t < wheeUntil;
     swing.rotation.x = Math.sin(t * (whee ? 6 : 2.4)) * (whee ? .55 : .22);
     nailong.rotation.x = Math.sin(t * (whee ? 6 : 2.4) + .6) * .08;
-    const y = t - yipAt, pup0 = y < .7 ? Math.sin(y / .7 * Math.PI) * .55 : Math.max(0, Math.sin(t * 2.2)) * .08;
-    pup.position.y = pup0;
+    const y = t - yipAt, pup0 = y < .7 ? Math.sin(y / .7 * Math.PI) * .55 : Math.max(0, Math.sin(t * 2.2)) * .08 * crew[0].k;
+    pup.position.y += pup0;
     pup.getObjectByName('tail').rotation.z = Math.sin(t * (y < 2 ? 22 : 10)) * .6;
     pup.getObjectByName('head').rotation.z = Math.sin(t * .9) * .12;
-    { // Big Nailong breathes and sways; tapped, he does two jelly bounces
-      const b = t - boingAt, j = bigNailong.getObjectByName('jelly'), on = b < 1.3, u = on ? b / .65 % 1 : 0;
+    const bj = bigNailong.getObjectByName('jelly');
+    if (crew[2].k === 0) { // on the trampoline: bounce, bounce, bounce (higher when tapped or at play time)
+      const hi = t < partyUntil || t - boingAt < 3, T = 1.15, u = t % T / T;
+      bounceH += ((hi ? 1.1 : .5) - bounceH) * Math.min(1, dt * 3);
+      const y = 4 * u * (1 - u), sq = y < .3 ? -(1 - y / .3) * .13 : .05;
+      bj.position.y = y * bounceH - (y < .3 ? (1 - y / .3) * .06 : 0);
+      bj.scale.set(1 - sq * .7, 1 + sq, 1 - sq * .7); bj.rotation.z = Math.sin(t * 1.4) * .05;
+      trampMat.scale.y = .03 + (y < .3 ? (1 - y / .3) * .16 : 0);
+    } else { // by the fire he breathes and sways; tapped, he does two jelly bounces
+      trampMat.scale.y = .03;
+      const b = t - boingAt, j = bj, on = b < 1.3, u = on ? b / .65 % 1 : 0;
       const fade = on ? 1 - b / 1.3 * .5 : 0, sq = on ? -Math.cos(u * Math.PI * 2) * .16 * fade : Math.sin(t * 1.8) * .012;
       j.position.y = on ? Math.sin(u * Math.PI) * .5 * fade : 0;
       j.scale.set(1 - sq * .7, 1 + sq, 1 - sq * .7); j.rotation.z = Math.sin(t * 1.1) * .035;
@@ -874,7 +980,7 @@ function mount(el, opts = {}) {
   lights.sun = new THREE.DirectionalLight('#fff', 2.5);
   lights.sun.castShadow = true;
   const sz = coarse() ? 1024 : 2048; lights.sun.shadow.mapSize.set(sz, sz);
-  Object.assign(lights.sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
+  Object.assign(lights.sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 80 });
   lights.sun.shadow.bias = -.0008; lights.sun.shadow.normalBias = .03; lights.sun.shadow.radius = 4;
   scene.add(lights.sun);
   clock = new THREE.Clock();
@@ -974,7 +1080,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-4.4, -4, 1.9], [-5.7, 1.1, 1.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [7.2, 6.6, 2], [2.5, 6.5, 2.8]];
+  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-4.4, -4, 1.9], [PLAY.x - 1.5, PLAY.z + .7, 4], [PLAY.x + 1.5, PLAY.z - .7, 4], [-5.7, 1.1, 1.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
@@ -1038,7 +1144,7 @@ function buildMilestone(kind) {
     g.add(mesh(box(2.2, .1, .1), '#6b4a3a', { pos: [0, 2.2, 0] }));
     [-.6, .6].forEach(x => g.add(mesh(cyl(.02, .02, 1.3, 4), '#6b4a3a', { pos: [x, 1.55, 0] })));
     g.add(mesh(rbox(1.5, .1, .5, .04), WOOD, { pos: [0, .9, 0] }), mesh(rbox(1.5, .4, .07, .03), WOOD, { pos: [0, 1.15, -.22] }));
-    g.position.set(7.2, 0, 6.6); g.rotation.y = .3;
+    g.position.set(9.4, 0, 6); g.rotation.y = .6;
   }
   return g;
 }
@@ -1128,19 +1234,19 @@ function applyExtras() {
   // a flower for every date you've done
   const keep = keepOut(), cols = ['#ff7fa0', '#ffd166', '#c3a6f0', '#ffffff', '#ff9e6b', '#8fd3f4'];
   for (let i = 0; i < Math.min(growth.done, 40); i++) {
-    const s = freeSpot(i, 5, 12.4, keep); if (!s) continue;
+    const s = freeSpot(i, 5, 15, keep); if (!s) continue;
     const f = makeTulip(cols[i % cols.length]); f.position.set(s[0], 0, s[1]); f.rotation.y = i; extras.add(f); keep.push([s[0], s[1], .7]);
   }
   // a little tree for every album
   for (let i = 0; i < Math.min(growth.albums, 8); i++) {
-    const s = freeSpot(i + 50, 8.6, 12.4, keep); if (!s) continue;
+    const s = freeSpot(i + 50, 9, 14.6, keep); if (!s) continue;
     const t = makeSmallTree(i); t.position.set(s[0], 0, s[1]); extras.add(t); keep.push([s[0], s[1], 2]);
   }
 
   // seasons
   const him = avatars.userData.him.userData.head, her = avatars.userData.her.userData.head;
   if (season.xmas) {
-    fx.snow = particles(900, ['#ffffff'], .12, 34); extras.add(fx.snow);
+    fx.snow = particles(900, ['#ffffff'], .12, 40); extras.add(fx.snow);
     const pts = [];
     for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(-2.65 + u * 2.65, 2.95 + u * 2.1, 2.12), new THREE.Vector3(u * 2.65, 5.05 - u * 2.1, 2.12)); }
     fairyLights(refs.house, pts);
@@ -1285,7 +1391,7 @@ function setSnowy(on) {
   // little snow drifts on the grass
   for (let i = 0; i < 26; i++) {
     const a = i * 2.39996 + .4, r = 2 + (i * 53 % 100) / 100 * (R - 3), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (roadDist(x, z) < 1.5) continue;
+    if (roadDist(x, z) < 1.5 || onPlayground(x, z, 1.2)) continue;
     const d = new THREE.Mesh(sph(.5 + (i % 3) * .2, 14, 8), snowMat); d.scale.y = .22; d.position.set(x, 0, z); d.receiveShadow = true;
     extras.add(d);
   }
@@ -1856,5 +1962,6 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
 
 
