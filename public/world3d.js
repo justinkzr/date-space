@@ -159,6 +159,7 @@ function tappable(obj, act, label, extra = {}) {
   tappables.push(obj);
   return obj;
 }
+function sitOnSwing() { nailong.position.set(0, -2.36, -.05); nailong.rotation.set(0, Math.PI / 2 - .25, 0); }
 function makeTree() {
   const t = new THREE.Group();
   t.add(mesh(cyl(.28, .42, 3.4, 10), '#8a5c3c', { pos: [0, 1.7, 0] }));
@@ -175,7 +176,8 @@ function makeTree() {
   const rope = cyl(.025, .025, 2.4, 5);
   swing.add(mesh(rope, '#6b4a3a', { pos: [0, -1.2, -.42] }), mesh(rope, '#6b4a3a', { pos: [0, -1.2, .42] }));
   swing.add(mesh(rbox(.7, .1, 1.1, .04), '#b9806a', { pos: [0, -2.4, 0] }));
-  nailong = makeNailong(); nailong.position.set(0, -2.36, -.05); nailong.rotation.y = Math.PI / 2 - .25;
+  nailong = makeNailong(); sitOnSwing();
+  { const seat = new THREE.Object3D(); seat.name = 'swingSeat'; seat.position.copy(nailong.position); swing.add(seat); }
   swing.add(tappable(nailong, 'nailong', null));
   t.add(swing);
   return t;
@@ -397,9 +399,11 @@ let crew = [], fireUntil = -9;
 function setupCrew() {
   const at = (name, ry) => () => { const p = playground.getObjectByName(name).getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, ry + PLAY.ry]; };
   crew = [
-    { o: pup, k: 0, play: at('seatL', .75), fire: [3.3, 0, 10.4, .35] },
-    { o: punch, k: 0, play: at('seatR', -.45), fire: [4.5, 0, 10.3, .3] },
+    { o: pup, k: 0, play: at('seatL', .75), fire: [3.1, 0, 9.2, 1.15] },
+    { o: punch, k: 0, play: at('seatR', -.45), fire: [4.1, 0, 10.3, 1.05] },
     { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [5.8, 0, 5.4, .25] },
+    // small Nailong lives on the swing and only joins the world while he's off it
+    { o: nailong, k: 0, swing: true, fire: [7.7, 0, 9.6, -1.1], play: () => { const p = swing.getObjectByName('swingSeat').getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, refs.tree.rotation.y + Math.PI / 2 - .25]; } },
   ];
 }
 function updateCrew(dt, t, calm) {
@@ -409,6 +413,11 @@ function updateCrew(dt, t, calm) {
   crew.forEach((c, i) => {
     const want = t < fireUntil ? 1 : 0;
     c.k = calm ? want : THREE.MathUtils.clamp(c.k + Math.sign(want - c.k) * dt / (3 + i * .35), 0, 1);
+    if (c.swing) {
+      const home = c.k === 0 ? swing : world;
+      if (c.o.parent !== home) { if (home === world) c.o.rotation.set(0, c.play()[3], 0); home.add(c.o); if (home === swing) sitOnSwing(); }
+      if (home === swing) return;
+    }
     const a = c.play(), b = c.fire, e = ease(c.k), going = c.k > 0 && c.k < 1;
     c.o.position.set(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + (going ? Math.abs(Math.sin(c.k * Math.PI * 7)) * .55 : 0), a[2] + (b[2] - a[2]) * e);
     let ry = c.k < .5 ? a[3] : b[3];
@@ -907,6 +916,7 @@ function frame() {
     const whee = t < wheeUntil;
     swing.rotation.x = Math.sin(t * (whee ? 6 : 2.4)) * (whee ? .55 : .22);
     nailong.rotation.x = Math.sin(t * (whee ? 6 : 2.4) + .6) * .08;
+    if (whee && crew[3].k === 1) nailong.position.y += Math.abs(Math.sin(t * 6)) * .4; // happy hops by the fire
     const y = t - yipAt, pup0 = y < .7 ? Math.sin(y / .7 * Math.PI) * .55 : Math.max(0, Math.sin(t * 2.2)) * .08 * crew[0].k;
     pup.position.y += pup0;
     pup.getObjectByName('tail').rotation.z = Math.sin(t * (y < 2 ? 22 : 10)) * .6;
@@ -1081,7 +1091,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[5.8, 8.3, 2.6], [-10.6, -1, 3.4], [-13, .7, 1.4], [5.8, 5.4, 1.9], [PLAY.x - 1.5, PLAY.z, 3.7], [PLAY.x + 1.5, PLAY.z, 3.7], [3.9, 10.4, 1.8], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
+  const k = [[5.8, 8.3, 2.6], [-10.6, -1, 3.4], [-13, .7, 1.4], [5.8, 5.4, 1.9], [PLAY.x - 1.5, PLAY.z, 3.7], [PLAY.x + 1.5, PLAY.z, 3.7], [3.9, 10.4, 1.8], [7.8, 9.7, 1.2], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
@@ -1963,6 +1973,7 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
 
 
 
