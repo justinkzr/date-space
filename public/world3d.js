@@ -15,7 +15,7 @@ let clockFaces = [], clockCanvas, clockTex, clockTimer, mailFlag, letter, window
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
 const R = 16.5; // island radius
-const PLAY = { x: 5.4, z: 11, ry: .46 }; // playground centre
+const PLAY = { x: -4.9, z: -1.5, ry: .1, s: .9 }; // playground centre, right beside the tree swing
 
 // ---------- helpers ----------
 const mat = (color, o = {}) => {
@@ -335,7 +335,7 @@ function makePunch() {
 // ---------- playground ----------
 const onPlayground = (x, z, pad = .3) => {
   const dx = x - PLAY.x, dz = z - PLAY.z, c = Math.cos(PLAY.ry), n = Math.sin(PLAY.ry);
-  return Math.hypot((dx * c - dz * n) / (4.9 + pad), (dx * n + dz * c) / (3 + pad)) < 1;
+  return Math.hypot((dx * c - dz * n) / (4.9 * PLAY.s + pad), (dx * n + dz * c) / (3 * PLAY.s + pad)) < 1;
 };
 let seesaw = null, trampMat = null, slideBall = null, ballAt = -9, partyUntil = 0;
 function makePlayground() {
@@ -344,7 +344,7 @@ function makePlayground() {
   g.add(mesh(cyl(1, 1, .08, 48), '#f7c9a9', { scale: [4.9, 1, 3], pos: [0, .03, 0], receive: true, cast: false }));
   g.add(mesh(cyl(1, 1, .08, 48), '#fbdcc4', { scale: [4.6, 1, 2.7], pos: [0, .045, 0], receive: true, cast: false }));
   // slide: ladder and platform on the left, chute running down to the right
-  const sl = new THREE.Group(); sl.position.set(-3.1, .08, -.75); sl.rotation.y = -.12; g.add(sl);
+  const sl = new THREE.Group(); sl.position.set(3.1, .08, -.75); sl.rotation.y = Math.PI + .12; g.add(sl);
   [[-.4, -.38], [-.4, .38], [.4, -.38], [.4, .38]].forEach(([x, z]) => sl.add(mesh(cyl(.06, .06, 2.5, 10), PINK, { pos: [x, 1.25, z] }), mesh(sph(.09, 10, 8), YEL, { pos: [x, 2.52, z] })));
   sl.add(mesh(rbox(.95, .1, .9, .04), WOOD, { pos: [0, 1.62, 0] }));
   sl.add(mesh(new THREE.ConeGeometry(.85, .6, 4), LILAC, { pos: [0, 2.8, 0], rot: [0, Math.PI / 4, 0] }));
@@ -358,7 +358,7 @@ function makePlayground() {
   slideBall.userData.path = [new THREE.Vector3(0, 1.88, 0), new THREE.Vector3(.5, 1.9, 0), new THREE.Vector3(2.15, .5, 0), new THREE.Vector3(2.65, .45, 0), new THREE.Vector3(3.3, .2, .1)];
   sl.add(slideBall);
   // seesaw at the front
-  const ss = new THREE.Group(); ss.position.set(-.75, .08, 1.25); g.add(ss);
+  const ss = new THREE.Group(); ss.position.set(.95, .08, 1.25); g.add(ss);
   ss.add(mesh(new THREE.ConeGeometry(.42, .62, 4), MINT, { pos: [0, .28, 0], rot: [0, Math.PI / 4, 0] }));
   seesaw = new THREE.Group(); seesaw.position.y = .58; ss.add(seesaw);
   seesaw.add(mesh(rbox(3.6, .1, .42, .04), YEL));
@@ -368,18 +368,18 @@ function makePlayground() {
     const seat = new THREE.Object3D(); seat.name = sd < 0 ? 'seatL' : 'seatR'; seat.position.set(sd * 1.6, .08, 0); seesaw.add(seat);
   });
   // trampoline, big enough for Big Nailong
-  const tr = new THREE.Group(); tr.name = 'tramp'; tr.position.set(2.5, .08, -.55); g.add(tr);
+  const tr = new THREE.Group(); tr.name = 'tramp'; tr.position.set(-2.5, .08, -.55); g.add(tr);
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; tr.add(mesh(cyl(.05, .05, .5, 8), '#8a8398', { pos: [Math.cos(a) * 1.42, .25, Math.sin(a) * 1.42] })); }
   tr.add(mesh(new THREE.TorusGeometry(1.45, .13, 10, 40), BLUE, { rot: [Math.PI / 2, 0, 0], pos: [0, .5, 0] }));
   trampMat = mesh(new THREE.SphereGeometry(1.42, 32, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#4a4a68', { pos: [0, .5, 0], scale: [1, .03, 1], receive: true, cast: false, mat: { side: THREE.DoubleSide } });
   tr.add(trampMat);
   { const top = new THREE.Object3D(); top.name = 'trampTop'; top.position.y = .5; tr.add(top); }
   // sandpit with a castle, bucket and spade
-  const sp = new THREE.Group(); sp.position.set(2.75, .08, 1.62); sp.scale.setScalar(.85); g.add(sp);
+  const sp = new THREE.Group(); sp.position.set(-2.5, .08, 1.68); sp.scale.setScalar(.85); g.add(sp);
   sp.add(mesh(cyl(.8, .8, .14, 28), '#f0d79a', { pos: [0, .07, 0], receive: true, cast: false }), mesh(new THREE.TorusGeometry(.82, .09, 8, 28), MINT, { rot: [Math.PI / 2, 0, 0], pos: [0, .12, 0] }));
   [[-.2, -.1, .2, .34], [.12, -.22, .15, .26], [-.42, .16, .14, .22]].forEach(([x, z, rd, h]) => { sp.add(mesh(cyl(rd * .8, rd, h, 14), '#e6c67f', { pos: [x, .14 + h / 2, z] }), mesh(new THREE.ConeGeometry(rd * .7, rd, 14), '#e6c67f', { pos: [x, .14 + h + rd / 2, z] })); });
   sp.add(mesh(cyl(.14, .1, .22, 14), PINK, { pos: [.4, .25, .2] }), mesh(cyl(.02, .02, .4, 6), BLUE, { pos: [.05, .32, .4], rot: [.3, 0, .3] }), mesh(sph(.08, 10, 8), BLUE, { pos: [.11, .15, .35], scale: [1, 1, .4] }));
-  glow(g, [.3, 3, 3.4], { color: '#ffd9a8', max: 14, dist: 9, bulb: false, halo: .001, pool: false }); // lights their faces at night
+  glow(g, [-.3, 3, 3.4], { color: '#ffd9a8', max: 14, dist: 9, bulb: false, halo: .001, pool: false }); // lights their faces at night
   // party lights strung between two posts at the back
   const P = [[-4.25, -1.5], [0, -2.75], [4.25, -1.5]];
   P.forEach(([x, z], k) => { g.add(mesh(cyl(.05, .07, 3.1, 8), WOOD, { pos: [x, 1.55, z] })); if (k === 1) glow(g, [x, 3.15, z + .3], { color: '#ffcf8a', max: 7, dist: 8, halo: 2 }); else g.add(mesh(sph(.1, 10, 8), YEL, { pos: [x, 3.15, z] })); });
@@ -389,6 +389,7 @@ function makePlayground() {
     b.position.set(P[s][0] + (P[s + 1][0] - P[s][0]) * u, 3.05 - Math.sin(u * Math.PI) * .5, P[s][1] + (P[s + 1][1] - P[s][1]) * u);
     b.userData.twinkle = k + s * 9; archBulbs.push(b); g.add(b);
   }
+  g.scale.setScalar(PLAY.s);
   return g;
 }
 // The three friends play here; tap the bonfire and they come over to warm up for a while, then go back.
@@ -396,9 +397,9 @@ let crew = [], fireUntil = -9;
 function setupCrew() {
   const at = (name, ry) => () => { const p = playground.getObjectByName(name).getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, ry + PLAY.ry]; };
   crew = [
-    { o: pup, k: 0, play: at('seatL', .75), fire: [-6.8, 0, 2.2, .15] },
-    { o: punch, k: 0, play: at('seatR', -.45), fire: [-5.7, 0, 1.1, .3] },
-    { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [-4.4, 0, -4, .2] },
+    { o: pup, k: 0, play: at('seatL', .75), fire: [3.3, 0, 10.4, .35] },
+    { o: punch, k: 0, play: at('seatR', -.45), fire: [4.5, 0, 10.3, .3] },
+    { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [5.8, 0, 5.4, .25] },
   ];
 }
 function updateCrew(dt, t, calm) {
@@ -643,8 +644,8 @@ function build() {
   world.add(makeIsland());
   road = makeRoad(); world.add(road);
 
-  const tree = tappable(makeTree(), 'tree', null); tree.position.set(-9, 0, .4); tree.rotation.y = -.25; world.add(tree);
-  const lamp = tappable(makeLamp(), 'lamp', null); placeOnRoad(lamp, STOPS.lamp, -1, 1.4); world.add(lamp);
+  const tree = tappable(makeTree(), 'tree', null); tree.position.set(-10.6, 0, -1); tree.rotation.y = -.25; world.add(tree);
+  const lamp = tappable(makeLamp(), 'lamp', null); placeOnRoad(lamp, STOPS.lamp - .03, 1, 1.4); world.add(lamp);
   const clk = tappable(makeClock(), 'calendar', 'Our plans', { stop: STOPS.clock }); clk.position.set(-1.2, .9, -5.3); clk.rotation.y = .15; world.add(clk);
   const mb = tappable(makeMailbox(), 'ideas', 'Date ideas', { stop: STOPS.ideas }); placeOnRoad(mb, STOPS.ideas - .015, -1, 1.5); mb.rotation.y = -.5; world.add(mb);
   const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(8.2, 0, -4.6); house.rotation.y = -.35; world.add(house);
@@ -653,12 +654,12 @@ function build() {
   building = 'home';
   [[.04, -1], [.72, 1]].forEach(([t, side]) => { const l = streetLamp(); placeOnRoad(l, t, side, 1.45); world.add(l); });
   { const porch = glow(house, [0, 2.45, 2.0], { color: '#ffc979', max: 7, dist: 7 }); porch.bulb.scale.setScalar(.6); }
-  [[-11.4, -1.6], [-1.6, 9.9], [11.8, 2.6]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
+  [[-13.6, -2.4], [-1.6, 9.9], [11.8, 2.6]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
   extras = new THREE.Group(); world.add(extras);
   balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(-4, 10, -6); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
   buildGarden();
-  { const f = tappable(makeBonfire(), 'fire', null); f.position.set(-4.3, 0, -.8); world.add(f); }
+  { const f = tappable(makeBonfire(), 'fire', null); f.position.set(5.8, 0, 8.3); world.add(f); }
   playground = tappable(makePlayground(), 'playground', null); playground.position.set(PLAY.x, 0, PLAY.z); playground.rotation.y = PLAY.ry; world.add(playground);
   pup = tappable(makePup(), 'pup', null); world.add(pup);
   bigNailong = tappable(makeBigNailong(), 'bigNailong', null); world.add(bigNailong);
@@ -1080,7 +1081,7 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[-4.3, -.8, 2.6], [-9, .4, 3.4], [-4.4, -4, 1.9], [PLAY.x - 1.5, PLAY.z + .7, 4], [PLAY.x + 1.5, PLAY.z - .7, 4], [-5.7, 1.1, 1.4], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
+  const k = [[5.8, 8.3, 2.6], [-10.6, -1, 3.4], [-13, .7, 1.4], [5.8, 5.4, 1.9], [PLAY.x - 1.5, PLAY.z, 3.7], [PLAY.x + 1.5, PLAY.z, 3.7], [3.9, 10.4, 1.8], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
   if (season.xmas) k.push([2.2, -10.6, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
@@ -1111,7 +1112,7 @@ function buildMilestone(kind) {
   if (kind === 'bench') {
     g.add(mesh(rbox(1.6, .1, .5, .04), WOOD, { pos: [0, .5, 0] }), mesh(rbox(1.6, .4, .08, .03), WOOD, { pos: [0, .82, -.22] }));
     [[-.65, .18], [.65, .18], [-.65, -.18], [.65, -.18]].forEach(([x, z]) => g.add(mesh(box(.08, .5, .08), '#6b4a3a', { pos: [x, .25, z] })));
-    g.position.set(-6.4, 0, -2.6); g.rotation.y = .5;
+    g.position.set(-13, 0, .7); g.rotation.y = .5;
   } else if (kind === 'pond') {
     g.add(mesh(cyl(1.7, 1.7, .06, 32), '#8cc8e8', { pos: [0, .04, 0], cast: false, receive: true, mat: { roughness: .2 } }));
     g.add(mesh(new THREE.TorusGeometry(1.75, .16, 8, 32), '#c9c2b6', { rot: [Math.PI / 2, 0, 0], pos: [0, .06, 0], cast: false }));
@@ -1962,6 +1963,7 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
 
 
 
