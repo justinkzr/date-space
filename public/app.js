@@ -698,8 +698,8 @@ function updateScene() {
     else return mountScene();
   }
   const V = active3d() ? W3 : Scene;
-  const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id, a.place, a.lat, a.lng]));
-  if (key !== sceneKey) { sceneKey = key; V.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null)); }
+  const key = JSON.stringify(S.albums.map(a => [a.id, a.title, a.date, albumCover(a)?.id, a.place, a.lat, a.lng, albumPhotos(a.id).length]));
+  if (key !== sceneKey) { sceneKey = key; V.setAlbums(S.albums, a => (albumCover(a) ? photoUrl(albumCover(a)) : null), S.albums.flatMap(a => albumPhotos(a.id).map(m => ({ url: photoUrl(m), title: a.title })))); }
   V.setIdeasCount(S.ideas.filter(i => i.status === 'idea').length);
   if (V === W3) {
     const since = S.settings.together_since;
