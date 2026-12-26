@@ -14,8 +14,8 @@ let tod = 'day', world, lights = {}, sky, stars, sunMesh, road, avatars, swing, 
 let clockFaces = [], clockCanvas, clockTex, clockTimer, mailFlag, letter, windows = [], lampLight, lampBulb;
 let pinsGroup, pins = [], labels = [], tappables = [], hovered = null, ro;
 const mats = {};
-const R = 22; // island radius
-const PLAY = { x: -4.9, z: -1.5, ry: .1, s: .9 }; // playground centre, right beside the tree swing
+const R = 28; // island radius
+const PLAY = { x: -7.7, z: -1.9, ry: .1, s: .9 }; // playground centre, right beside the tree swing
 
 // ---------- helpers ----------
 const mat = (color, o = {}) => {
@@ -93,12 +93,12 @@ function makeIsland() {
   g.add(mesh(under, '#b98a68', { rot: [Math.PI, 0, 0], pos: [0, -5.7, 0], mat: { flatShading: true }, cast: false }));
   g.add(mesh(new THREE.ConeGeometry(R * .8, 4, 12, 1), '#9b6f54', { rot: [Math.PI, .3, 0], pos: [0, -9.6, 0], mat: { flatShading: true }, cast: false }));
   // little hills on the island
-  g.add(mesh(sph(4.2, 32, 16), '#a9d79a', { scale: [1.35, .4, .8], pos: [-1.8, -.6, -6.6], receive: true, cast: false }));
-  g.add(mesh(sph(3.6, 32, 16), '#a2d293', { scale: [1, .42, .75], pos: [4.6, -.7, -7.6], receive: true, cast: false }));
+  g.add(mesh(sph(4.2, 32, 16), '#a9d79a', { scale: [1.35, .4, .8], pos: [-2.1, -.6, -7.9], receive: true, cast: false }));
+  g.add(mesh(sph(3.6, 32, 16), '#a2d293', { scale: [1, .42, .75], pos: [7, -.7, -12], receive: true, cast: false }));
   // flowers & tufts
   const cols = ['#f6a5b5', '#ffffff', '#f9d48a', '#c3a6f0'];
-  for (let i = 0; i < 150; i++) {
-    const a = i * 2.39996, r = Math.sqrt((i + .5) / 150) * (R - 1);
+  for (let i = 0; i < 200; i++) {
+    const a = i * 2.39996, r = Math.sqrt((i + .5) / 200) * (R - 1);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(roadDist(x, z)) < 1.4 || onPlayground(x, z) || inArea(x, z)) continue;
     if (i % 3 === 0) {
@@ -112,7 +112,7 @@ function makeIsland() {
 }
 
 // ---------- road ----------
-const ROAD_PTS = [[-13.2, 5.0], [-11.4, 4.6], [-7.5, 3.6], [-4, 5.2], [-.5, 3.4], [2.8, 1.6], [5.6, 2.6], [8.2, .6], [9.6, -1.2]];
+const ROAD_PTS = [[-16.5, 6.25], [-14.25, 5.75], [-9.4, 4.5], [-5, 6.5], [-.6, 4.25], [3.5, 2], [7, 3.25], [10.25, .75], [12, -1.5]];
 function roadCurve() {
   return new THREE.CatmullRomCurve3(ROAD_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'catmullrom', .5);
 }
@@ -126,7 +126,7 @@ function makeRoad() {
   curve = roadCurve();
   // the path carries straight on from the first point to the island's edge
   const p0 = curve.getPointAt(0), t0 = curve.getTangentAt(0), ext = [];
-  for (let k = 22; k >= 1; k--) ext.push(p0.clone().addScaledVector(t0, -k * .35));
+  for (let k = 29; k >= 1; k--) ext.push(p0.clone().addScaledVector(t0, -k * .35));
   roadSamples = [...ext, ...curve.getSpacedPoints(200)];
   const tans = roadSamples.map((_, i) => i < ext.length ? t0 : curve.getTangentAt((i - ext.length) / 200));
   const g = new THREE.Group();
@@ -402,14 +402,16 @@ function setupCrew() {
   const cine = (x, z, y = .45) => { const [wx, wz] = local(CINE, x, z); return [wx, y, wz, CINE.ry + Math.PI]; };
   const mk = (x, z) => { const [wx, wz] = local(MARKET, x, z); return [wx, .08, wz, MARKET.ry + Math.PI * .85]; };
   crew = [
-    { o: pup, k: 0, play: at('seatL', .75), fire: [3.1, 0, 9.2, 1.15], cinema: cine(-2.3, 3.4), stall: mk(.6, 3.5) },
-    { o: punch, k: 0, play: at('seatR', -.45), fire: [4.1, 0, 10.3, 1.05], cinema: cine(-1.3, 4.6), stall: mk(2.4, 3.9) },
-    { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [5.8, 0, 5.4, .25], cinema: cine(3.3, 3.2, 0), stall: mk(6.4, 3) },
+    { o: pup, k: 0, play: at('seatL', .75), fire: [4.5, 0, 11.3, 1.15], cinema: cine(-2.3, 3.4), stall: mk(.6, 3.5) },
+    { o: punch, k: 0, play: at('seatR', -.45), fire: [5.5, 0, 12.4, 1.05], cinema: cine(-1.3, 4.6), stall: mk(2.4, 3.9) },
+    { o: bigNailong, k: 0, play: at('trampTop', -.05), fire: [7.2, 0, 7.5, .25], cinema: cine(3.3, 3.2, 0), stall: mk(-2.1, 2.2) },
     // small Nailong lives on the swing and only joins the world while he's off it
-    { o: nailong, k: 0, swing: true, fire: [7.7, 0, 9.6, -1.1], cinema: cine(1.4, 4.6), stall: mk(4.4, 3.6), play: () => { const p = swing.getObjectByName('swingSeat').getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, refs.tree.rotation.y + Math.PI / 2 - .25]; } },
+    { o: nailong, k: 0, swing: true, fire: [9.1, 0, 11.7, -1.1], cinema: cine(1.4, 4.6), stall: mk(4.4, 3.6), play: () => { const p = swing.getObjectByName('swingSeat').getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, refs.tree.rotation.y + Math.PI / 2 - .25]; } },
   ];
 }
+let crewAt = 0;
 function updateCrew(dt, t, calm) {
+  dt = Math.min(.5, Math.max(dt, t - crewAt)); crewAt = t; // real time, so slow phones still get everyone there
   const party = t < partyUntil ? 1 : 0;
   if (!calm) seesaw.rotation.z = Math.sin(t * (party ? 4.6 : 2.1)) * (crew[0].k + crew[1].k > .1 ? .05 : party ? .24 : .17);
   playground.updateWorldMatrix(true, true);
@@ -657,22 +659,22 @@ function build() {
   world.add(bake(makeIsland()));
   road = bake(makeRoad()); world.add(road);
 
-  const tree = tappable(makeTree(), 'tree', null); tree.position.set(-10.6, 0, -1); tree.rotation.y = -.25; world.add(tree);
+  const tree = tappable(makeTree(), 'tree', null); tree.position.set(-13.4, 0, -1.4); tree.rotation.y = -.25; world.add(tree);
   const lamp = tappable(makeLamp(), 'lamp', null); placeOnRoad(lamp, STOPS.lamp - .03, 1, 1.4); world.add(lamp);
-  const clk = tappable(makeClock(), 'calendar', 'Our plans', { stop: STOPS.clock }); clk.position.set(-1.2, .9, -5.3); clk.rotation.y = .15; world.add(clk);
+  const clk = tappable(makeClock(), 'calendar', 'Our plans', { stop: STOPS.clock }); clk.position.set(-1.5, .9, -6.6); clk.rotation.y = .15; world.add(clk);
   const mb = tappable(makeMailbox(), 'ideas', 'Date ideas', { stop: STOPS.ideas }); placeOnRoad(mb, STOPS.ideas - .015, -1, 1.5); mb.rotation.y = -.5; world.add(mb);
-  const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(8.2, 0, -4.6); house.rotation.y = -.35; world.add(house);
-  const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(4.5, 0, -4.3); post.rotation.y = .1; world.add(post);
+  const house = tappable(makeHouse(), 'memories', 'Memories', { stop: STOPS.house }); house.position.set(10.4, 0, -5.2); house.rotation.y = -.35; world.add(house);
+  const post = tappable(makePostbox(), 'notes', 'Love notes', { stop: .6 }); post.position.set(5.6, 0, -5.2); post.rotation.y = .1; world.add(post);
   refs = { tree, lamp, clk, mb, house, post };
   building = 'home';
   [[.04, -1], [.72, 1]].forEach(([t, side]) => { const l = streetLamp(); placeOnRoad(l, t, side, 1.45); world.add(l); });
   { const porch = glow(house, [0, 2.45, 2.0], { color: '#ffc979', max: 7, dist: 7 }); porch.bulb.scale.setScalar(.6); }
-  [[-9.4, -6.4], [-1.6, 9.9], [10.8, 4.4]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
+  [[-13, -8.4], [-2, 12.6], [14.4, 4.6]].forEach(([x, z]) => { const g = gardenLantern(); g.position.set(x, 0, z); world.add(g); });
   extras = new THREE.Group(); world.add(extras);
-  balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(3, 11, -10); world.add(balloon);
+  balloon = tappable(makeBalloon(), 'fly', null, { island: '*' }); balloon.position.set(4.5, 12, -13); world.add(balloon);
   pinsGroup = new THREE.Group(); world.add(pinsGroup);
   buildGarden(); bake(gardenFlowers); bake(gardenWinter);
-  { const f = tappable(makeBonfire(), 'fire', null); f.position.set(5.8, 0, 8.3); world.add(f); }
+  { const f = tappable(makeBonfire(), 'fire', null); f.position.set(7.2, 0, 10.4); world.add(f); }
   playground = tappable(makePlayground(), 'playground', null); playground.position.set(PLAY.x, 0, PLAY.z); playground.rotation.y = PLAY.ry; world.add(playground);
   pup = tappable(makePup(), 'pup', null); world.add(pup);
   bigNailong = tappable(makeBigNailong(), 'bigNailong', null); world.add(bigNailong);
@@ -743,7 +745,7 @@ function makeLabels() {
 }
 const _v = new THREE.Vector3();
 function updateLabels() {
-  const w = container.clientWidth, h = container.clientHeight;
+  const w = container.clientWidth, h = container.clientHeight, shown = [];
   for (const l of labels) {
     const isl = l.obj.userData.island;
     if (flight || (isl !== island && isl !== '*')) { l.el.style.display = 'none'; continue; }
@@ -751,8 +753,16 @@ function updateLabels() {
     l.obj.getWorldPosition(_v); _v.y += l.h; _v.project(camera);
     const vis = _v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2;
     l.el.style.display = vis ? '' : 'none';
-    if (vis) l.el.style.transform = `translate(${((_v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _v.y) / 2 * h).toFixed(1)}px) translate(-50%, -100%)`;
+    if (vis) { l.x = (_v.x + 1) / 2 * w; l.y = (1 - _v.y) / 2 * h; l.w ||= l.el.offsetWidth; l.ht ||= l.el.offsetHeight; shown.push(l); }
   }
+  // stack labels that would cover each other: the lower one stays, the other slides up
+  if (island === 'home') shown.sort((a, b) => b.y - a.y);
+  shown.forEach((l, i) => {
+    let y = l.y;
+    if (island === 'home') for (let j = 0; j < i; j++) { const o = shown[j]; if (Math.abs(o.x - l.x) < (o.w + l.w) / 2 + 4 && Math.abs(o.py - y) < (o.ht + l.ht) / 2 + 4) y = o.py - (o.ht + l.ht) / 2 - 4; }
+    l.py = y; l.off = (l.off ?? y - l.y) + (y - l.y - (l.off ?? y - l.y)) * .15;
+    l.el.style.transform = `translate(${l.x.toFixed(1)}px, ${(l.y + l.off).toFixed(1)}px) translate(-50%, -100%)`;
+  });
 }
 
 // ---------- camera: drag to spin, pinch/scroll to zoom ----------
@@ -762,8 +772,8 @@ function fitDistance() {
   const aspect = container.clientWidth / Math.max(1, container.clientHeight);
   const v = THREE.MathUtils.degToRad(camera.fov) / 2, hfov = Math.atan(Math.tan(v) * aspect);
   const rr = ISLANDS[island]?.r ?? R;
-  const need = (aspect < .8 ? rr * (island === 'home' ? .6 : 1.08) : rr + (island === 'home' ? .9 : 1.6)) / Math.tan(Math.min(v, hfov));
-  return THREE.MathUtils.clamp(need * (aspect < .8 ? 1 : .84), 20, 95);
+  const need = (aspect < .8 ? rr * (island === 'home' ? .57 : 1.08) : rr + (island === 'home' ? -.8 : 1.6)) / Math.tan(Math.min(v, hfov));
+  return THREE.MathUtils.clamp(need * (aspect < .8 ? 1 : .84), 20, 110);
 }
 function updateCamera(dt) {
   const k = 1 - Math.pow(.0015, dt);
@@ -871,7 +881,7 @@ function activate(o, e) {
   if (d.act === 'fountain') { const [x, y] = screenOf(o, 1.6); window.FX?.hearts(x, y, 6, ['💧', '💙', '✨']); fountainBoost = now + 2; return; }
   if (d.act === 'beach' || d.act === 'wheel') return startOuting(d.act);
   if (d.act === 'cinema') { crewPlace = 'cinema'; fireUntil = now + 27; return startOuting('cinema'); }
-  if (d.act === 'stall') { crewPlace = 'stall'; fireUntil = now + 13; return startOuting('stall', { stall: d.stall }); }
+  if (d.act === 'stall') { crewPlace = 'stall'; fireUntil = now + 16; return startOuting('stall', { stall: d.stall }); }
   if (d.act === 'noPlaces') return handlers.memories?.();
   endOuting();
   const go = () => {
@@ -999,7 +1009,7 @@ function mount(el, opts = {}) {
   lights.sun = new THREE.DirectionalLight('#fff', 2.5);
   lights.sun.castShadow = true;
   const sz = coarse() ? 1024 : 2048; lights.sun.shadow.mapSize.set(sz, sz);
-  Object.assign(lights.sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
+  Object.assign(lights.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
   lights.sun.shadow.bias = -.0008; lights.sun.shadow.normalBias = .03; lights.sun.shadow.radius = 4;
   scene.add(lights.sun);
   clock = new THREE.Clock();
@@ -1100,9 +1110,9 @@ function freeSpot(i, rMin, rMax, keep) {
   return null;
 }
 function keepOut() {
-  const k = [[5.8, 8.3, 2.6], [-10.6, -1, 3.4], [-12.6, -4.4, 1.4], [5.8, 5.4, 1.9], [PLAY.x - 1.5, PLAY.z, 3.7], [PLAY.x + 1.5, PLAY.z, 3.7], [3.9, 10.4, 1.8], [7.8, 9.7, 1.2], [-1.2, -5.3, 2.6], [8.2, -4.6, 4.2], [4.5, -4.3, 1.4], [-4.2, 8.7, 2.6], [9.4, 6, 2], [2.5, 6.5, 2.8]];
+  const k = [[7.2, 10.4, 2.6], [-13.4, -1.4, 3.6], [-17, -5.8, 1.5], [7.2, 7.5, 1.9], [PLAY.x - 1.5, PLAY.z, 3.7], [PLAY.x + 1.5, PLAY.z, 3.7], [5.2, 12.2, 1.8], [9.1, 11.7, 1.2], [-1.5, -6.6, 3], [10.4, -5.2, 4.4], [5.6, -5.2, 1.4], [-6.4, 11.6, 2.8], [13.6, 8.6, 2], [1.8, 8.4, 2.4]];
   if (refs.mb) k.push([refs.mb.position.x, refs.mb.position.z, 1.3]);
-  if (season.xmas) k.push([2.2, -10.6, 2.8]);
+  if (season.xmas) k.push([3.4, -13, 2.8]);
   if (refs.lamp) k.push([refs.lamp.position.x, refs.lamp.position.z, 1]);
   for (const p of pinsGroup?.children || []) if (p !== gardenFlowers && p !== gardenWinter) k.push([p.position.x, p.position.z, 1.6]);
   return k;
@@ -1131,7 +1141,7 @@ function buildMilestone(kind) {
   if (kind === 'bench') {
     g.add(mesh(rbox(1.6, .1, .5, .04), WOOD, { pos: [0, .5, 0] }), mesh(rbox(1.6, .4, .08, .03), WOOD, { pos: [0, .82, -.22] }));
     [[-.65, .18], [.65, .18], [-.65, -.18], [.65, -.18]].forEach(([x, z]) => g.add(mesh(box(.08, .5, .08), '#6b4a3a', { pos: [x, .25, z] })));
-    g.position.set(-12.6, 0, -4.4); g.rotation.y = .5;
+    g.position.set(-17, 0, -5.8); g.rotation.y = .5;
   } else if (kind === 'pond') {
     g.add(mesh(cyl(1.7, 1.7, .06, 32), '#8cc8e8', { pos: [0, .04, 0], cast: false, receive: true, mat: { roughness: .2 } }));
     g.add(mesh(new THREE.TorusGeometry(1.75, .16, 8, 32), '#c9c2b6', { rot: [Math.PI / 2, 0, 0], pos: [0, .06, 0], cast: false }));
@@ -1139,7 +1149,7 @@ function buildMilestone(kind) {
       g.add(mesh(new THREE.CircleGeometry(.28, 16, .3, Math.PI * 1.8), '#6fae62', { rot: [-Math.PI / 2, 0, k], pos: [x, .08, z], cast: false }));
       if (k === 0) g.add(mesh(sph(.1, 10, 8), '#f6a5b5', { pos: [x, .14, z] }));
     });
-    g.position.set(-4.2, 0, 8.7);
+    g.position.set(-6.4, 0, 11.6);
   } else if (kind === 'picnic') {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#fff' : '#e8728a'; x.fillRect(i * 8, j * 8, 8, 8); }
@@ -1149,7 +1159,7 @@ function buildMilestone(kind) {
     g.add(mesh(rbox(.6, .35, .4, .06), '#c58a52', { pos: [.4, .25, -.2] }));
     g.add(mesh(new THREE.TorusGeometry(.22, .03, 6, 16, Math.PI), '#9a6a3c', { pos: [.4, .42, -.2] }));
     g.add(mesh(cyl(.07, .07, .32, 10), '#d6546f', { pos: [-.5, .2, .2] }), mesh(sph(.12, 10, 8), '#f9d48a', { pos: [-.2, .1, -.3] }));
-    g.position.set(2.5, 0, 6.5); g.rotation.y = -.3;
+    g.position.set(1.8, 0, 8.4); g.rotation.y = -.3;
   } else if (kind === 'arch') {
     const p0 = curve.getPointAt(.12), tg = curve.getTangentAt(.12);
     const arch = new THREE.Mesh(new THREE.TorusGeometry(1.5, .1, 8, 24, Math.PI), mat('#8fca7d')); arch.castShadow = true;
@@ -1164,7 +1174,7 @@ function buildMilestone(kind) {
     g.add(mesh(box(2.2, .1, .1), '#6b4a3a', { pos: [0, 2.2, 0] }));
     [-.6, .6].forEach(x => g.add(mesh(cyl(.02, .02, 1.3, 4), '#6b4a3a', { pos: [x, 1.55, 0] })));
     g.add(mesh(rbox(1.5, .1, .5, .04), WOOD, { pos: [0, .9, 0] }), mesh(rbox(1.5, .4, .07, .03), WOOD, { pos: [0, 1.15, -.22] }));
-    g.position.set(9.4, 0, 6); g.rotation.y = .6;
+    g.position.set(13.6, 0, 8.6); g.rotation.y = .6;
   }
   return g;
 }
@@ -1254,19 +1264,19 @@ function applyExtras() {
   // a flower for every date you've done
   const keep = keepOut(), cols = ['#ff7fa0', '#ffd166', '#c3a6f0', '#ffffff', '#ff9e6b', '#8fd3f4'];
   for (let i = 0; i < Math.min(growth.done, 40); i++) {
-    const s = freeSpot(i, 5, 20, keep); if (!s) continue;
+    const s = freeSpot(i, 6, 25, keep); if (!s) continue;
     const f = makeTulip(cols[i % cols.length]); f.position.set(s[0], 0, s[1]); f.rotation.y = i; extras.add(f); keep.push([s[0], s[1], .7]);
   }
   // a little tree for every album
   for (let i = 0; i < Math.min(growth.albums, 8); i++) {
-    const s = freeSpot(i + 50, 10, 20, keep); if (!s) continue;
+    const s = freeSpot(i + 50, 14, 25.5, keep); if (!s) continue;
     const t = makeSmallTree(i); t.position.set(s[0], 0, s[1]); extras.add(t); keep.push([s[0], s[1], 2]);
   }
 
   // seasons
   const him = avatars.userData.him.userData.head, her = avatars.userData.her.userData.head;
   if (season.xmas) {
-    fx.snow = particles(900, ['#ffffff'], .12, 50); extras.add(fx.snow);
+    fx.snow = particles(1200, ['#ffffff'], .12, 60); extras.add(fx.snow);
     const pts = [];
     for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(new THREE.Vector3(-2.65 + u * 2.65, 2.95 + u * 2.1, 2.12), new THREE.Vector3(u * 2.65, 5.05 - u * 2.1, 2.12)); }
     fairyLights(refs.house, pts);
@@ -1274,7 +1284,7 @@ function applyExtras() {
     fairyLights(refs.tree, tp);
     [him, her].forEach(h => { const x = hat('santa'); h.add(x); seasonal.push(x); });
     // a Christmas tree with presents underneath
-    const xt = new THREE.Group(); xt.position.set(2.2, 0, -10.6); xt.rotation.y = .2; xt.scale.setScalar(1.25);
+    const xt = new THREE.Group(); xt.position.set(3.4, 0, -13); xt.rotation.y = .2; xt.scale.setScalar(1.25);
     xt.add(mesh(cyl(.18, .24, .7, 10), '#7a4e30', { pos: [0, .35, 0] }));
     const pine = ['#3f8f5a', '#46a064', '#4fae6d'];
     [[1.55, 1.5, .9], [1.25, 1.3, 1.85], [.92, 1.1, 2.7], [.55, .85, 3.4]].forEach(([r, h, y], k) =>
@@ -1426,11 +1436,11 @@ function setSeason(sn) { season = sn || {}; applyExtras(); }
 //  The outer ring of the home island: beach, night market, ferris wheel, cinema.
 //  Tap one and the two of you go there (an "outing"), then come back to the road.
 // =====================================================================
-const MARKET = { x: 13.2, z: 1.2, ry: .35 }, CINE = { x: -17.6, z: -2.4, ry: .85 }, WHEEL = { x: -9.3, z: -15.4, ry: .45 };
+const MARKET = { x: 18.4, z: 1, ry: .35 }, CINE = { x: -23, z: -3, ry: .85 }, WHEEL = { x: -11.6, z: -20, ry: .45 };
 const local = (P, lx, lz) => [P.x + lx * Math.cos(P.ry) + lz * Math.sin(P.ry), P.z - lx * Math.sin(P.ry) + lz * Math.cos(P.ry)];
 const polar = (a, r) => [Math.sin(a) * r, Math.cos(a) * r]; // a = 0 points to the front of the island
 const BEACH = { a0: -.72, a1: .95 };
-const beachIn = a => { const u = (a - BEACH.a0) / (BEACH.a1 - BEACH.a0); return u <= 0 || u >= 1 ? 99 : R + .2 - 7.6 * Math.pow(Math.sin(u * Math.PI), .55) + Math.sin(a * 9) * .3; };
+const beachIn = a => { const u = (a - BEACH.a0) / (BEACH.a1 - BEACH.a0); return u <= 0 || u >= 1 ? 99 : R + .2 - 8.4 * Math.pow(Math.sin(u * Math.PI), .55) + Math.sin(a * 9) * .3; };
 const seaIn = a => { const u = (a - BEACH.a0 - .12) / (BEACH.a1 - BEACH.a0 - .24); return u <= 0 || u >= 1 ? 99 : R + .2 - 4.7 * Math.pow(Math.sin(u * Math.PI), .5) + Math.sin(a * 13 + 1) * .15; };
 function inArea(x, z, pad = .4) { // is this spot taken by one of the big areas?
   if (Math.hypot(x, z) > beachIn(Math.atan2(x, z)) - pad) return true;
@@ -1492,8 +1502,8 @@ function buildBeach() {
   const fall = strip(a0 + .2, a1 - .2, () => R + .25, R + .45, .26, -4.6, '#ffffff', { map: fallTex, transparent: true, opacity: .8, depthWrite: false }); g.add(fall);
   // pier with lanterns
   const pa = .66, pier = new THREE.Group(); { const [px, pz] = polar(pa, 0); pier.position.set(px, 0, pz); pier.rotation.y = pa; } g.add(pier);
-  for (let k = 0; k < 11; k++) pier.add(mesh(rbox(1.5, .1, .42, .03), k % 2 ? WOOD : '#a97c52', { pos: [0, .5, 16.6 + k * .46], receive: true }));
-  [16.7, 18.9, 21].forEach((z, i) => [-1, 1].forEach(sd => {
+  for (let k = 0; k < 11; k++) pier.add(mesh(rbox(1.5, .1, .42, .03), k % 2 ? WOOD : '#a97c52', { pos: [0, .5, R - 5.4 + k * .46], receive: true }));
+  [R - 5.3, R - 3.1, R - 1].forEach((z, i) => [-1, 1].forEach(sd => {
     pier.add(mesh(cyl(.08, .09, 1.5, 8), '#8a6242', { pos: [sd * .76, .45, z] }));
     if (sd === (i % 2 ? 1 : -1)) glow(pier, [sd * .76, 1.4, z], { color: '#ffc16b', max: 10, dist: 9, halo: 1.3, real: i === 2 }).bulb.scale.setScalar(.8);
   }));
@@ -1506,7 +1516,7 @@ function buildBeach() {
   oars = [-1, 1].map(sd => { const o = new THREE.Group(); o.position.set(sd * .95, .6, 0); o.add(mesh(cyl(.035, .035, 1.7, 6), '#caa070', { rot: [0, 0, Math.PI / 2], pos: [sd * .55, 0, 0] }), mesh(rbox(.45, .05, .22, .02), '#caa070', { pos: [sd * 1.45, 0, 0] })); boat.add(o); return o; });
   { const s = new THREE.Object3D(); s.name = 'boatSeat'; s.position.set(0, -.02, 0); boat.add(s); }
   // parasol, deck chairs, palms, ball, starfish
-  const [ux, uz] = polar(.17, 16.2), sun = new THREE.Group(); sun.position.set(ux, .07, uz); sun.rotation.y = .17; g.add(sun);
+  const [ux, uz] = polar(.17, R - 6), sun = new THREE.Group(); sun.position.set(ux, .07, uz); sun.rotation.y = .17; g.add(sun);
   sun.add(mesh(cyl(.05, .05, 2.5, 8), '#fff6ea', { pos: [0, 1.25, 0] }));
   for (let k = 0; k < 8; k++) sun.add(new THREE.Mesh(new THREE.ConeGeometry(1.35, .6, 3, 1, true, k / 8 * Math.PI * 2, Math.PI / 4), mat(k % 2 ? '#ffffff' : '#ff8fa3', { side: THREE.DoubleSide }))).children.at(-1).position.y = 2.5;
   [-1, 1].forEach(sd => {
@@ -1514,10 +1524,10 @@ function buildBeach() {
     c.add(mesh(rbox(.75, .08, 1.1, .03), sd < 0 ? '#6bb6e8' : '#ffd166', { pos: [0, .34, .15], rot: [-.08, 0, 0] }), mesh(rbox(.75, .08, .85, .03), sd < 0 ? '#6bb6e8' : '#ffd166', { pos: [0, .62, -.6], rot: [1.05, 0, 0] }));
     [[-.32, .55], [.32, .55], [-.32, -.3], [.32, -.3]].forEach(([lx, lz]) => c.add(mesh(cyl(.03, .03, .34, 6), WOOD, { pos: [lx, .17, lz] })));
   });
-  [[-.46, 16.4, 2.9], [.98, 16.6, 2.5]].forEach(([a, r, h], i) => { const p = makePalm(h), [x, z] = polar(a, r); p.position.set(x, 0, z); p.rotation.y = i * 2; g.add(p); });
+  [[-.5, R - 6.4, 2.9], [.96, R - 5.8, 2.5]].forEach(([a, r, h], i) => { const p = makePalm(h), [x, z] = polar(a, r); p.position.set(x, 0, z); p.rotation.y = i * 2; g.add(p); });
   beachBall = new THREE.Group(); ['#ff7f8f', '#ffffff', '#6bb6e8', '#ffffff', '#ffd166', '#ffffff'].forEach((c, k) => beachBall.add(mesh(new THREE.SphereGeometry(.3, 6, 14, k / 6 * Math.PI * 2, Math.PI / 3), c)));
-  { const [x, z] = polar(-.12, 16.6); beachBall.position.set(x, .37, z); } g.add(beachBall);
-  [[-.3, 16.7, '#ff9e6b'], [.42, 16.3, '#f6a5b5']].forEach(([a, r, c]) => { const [x, z] = polar(a, r), s = new THREE.Group(); for (let k = 0; k < 5; k++) { const y = k / 5 * Math.PI * 2; s.add(mesh(sph(.13, 8, 6), c, { scale: [.6, .35, 1.3], pos: [Math.sin(y) * .13, .04, Math.cos(y) * .13], rot: [0, y, 0], cast: false })); } s.position.set(x, .07, z); g.add(s); });
+  { const [x, z] = polar(-.12, R - 5.6); beachBall.position.set(x, .37, z); } g.add(beachBall);
+  [[-.3, R - 5.5, '#ff9e6b'], [.42, R - 5.9, '#f6a5b5']].forEach(([a, r, c]) => { const [x, z] = polar(a, r), s = new THREE.Group(); for (let k = 0; k < 5; k++) { const y = k / 5 * Math.PI * 2; s.add(mesh(sph(.13, 8, 6), c, { scale: [.6, .35, 1.3], pos: [Math.sin(y) * .13, .04, Math.cos(y) * .13], rot: [0, y, 0], cast: false })); } s.position.set(x, .07, z); g.add(s); });
   live(boat); live(beachBall); oars.forEach(live); bake(boat); oars.forEach(bake);
   placeBoat(0, 0);
   return bake(g);
@@ -1525,7 +1535,7 @@ function buildBeach() {
 const BOAT_HOME = .5, BOAT_FAR = -.4;
 let boatTurn = 0;
 function placeBoat(u, t) { // u: 0..1 along the trip (out and back)
-  const s = .5 - .5 * Math.cos(u * Math.PI * 2), a = BOAT_HOME + (BOAT_FAR - BOAT_HOME) * s, [x, z] = polar(a, 20.3);
+  const s = .5 - .5 * Math.cos(u * Math.PI * 2), a = BOAT_HOME + (BOAT_FAR - BOAT_HOME) * s, [x, z] = polar(a, R - 1.7);
   boat.position.set(x, .06 + Math.sin(t * 1.7) * .05, z);
   const out = a - Math.PI / 2; boatTurn += ((u > .47 ? 1 : 0) - boatTurn) * .05;
   boat.rotation.set(Math.sin(t * 1.3) * .03, out + boatTurn * Math.PI, Math.sin(t * 1.7 + 1) * .04);
@@ -1677,10 +1687,10 @@ function buildAreas() {
 }
 // ---------- outings ----------
 const OUT = {
-  beach: { stay: 15, scale: .8, sit: true, face: .1, zoom: .6, view: () => [boat.position.x * .8, 1, boat.position.z * .8], at: () => anchorOf(boat.getObjectByName('boatSeat'), boat.rotation.y) },
-  wheel: { stay: 14, scale: .5, face: .62, zoom: .5, view: () => [WHEEL.x, 4, WHEEL.z], at: () => anchorOf(outing.seat, WHEEL.ry) },
-  cinema: { stay: 24, scale: .9, sit: true, face: .55, zoom: .46, view: () => [...insertY(local(CINE, 0, 2.5), 2)], at: () => { const [x, z] = local(CINE, 0, 3.15); return [x, -.02, z, CINE.ry + Math.PI]; } },
-  stall: { stay: 9, scale: 1, face: .5, zoom: .46, view: () => [...insertY(local(MARKET, 3.6, 2), 1.5)], at: () => { const [x, z] = local(MARKET, outing.stall * 2.2, 1.75); return [x, .08, z, MARKET.ry + Math.PI * .8]; } },
+  beach: { stay: 15, scale: .8, sit: true, face: .1, zoom: .5, view: () => [boat.position.x * .8, 1, boat.position.z * .8], at: () => anchorOf(boat.getObjectByName('boatSeat'), boat.rotation.y) },
+  wheel: { stay: 14, scale: .5, face: .62, zoom: .42, view: () => [WHEEL.x, 4, WHEEL.z], at: () => anchorOf(outing.seat, WHEEL.ry) },
+  cinema: { stay: 24, scale: .9, sit: true, face: .55, zoom: .38, view: () => [...insertY(local(CINE, 0, 2.5), 2)], at: () => { const [x, z] = local(CINE, 0, 3.15); return [x, -.02, z, CINE.ry + Math.PI]; } },
+  stall: { stay: 12, scale: 1, face: .5, zoom: .38, view: () => [...insertY(local(MARKET, 3.6, 2), 1.5)], at: () => { const [x, z] = local(MARKET, outing.stall * 2.2, 1.75); return [x, .08, z, MARKET.ry + Math.PI * .8]; } },
 };
 const insertY = ([x, z], y) => [x, y, z];
 function anchorOf(o, ry) { o.updateWorldMatrix(true, false); const p = o.getWorldPosition(new THREE.Vector3()); return [p.x, p.y, p.z, ry]; }
@@ -1742,9 +1752,9 @@ const ISLANDS = {
   travel: { c: new THREE.Vector3(48, -3, -54), r: 10, name: '🌍 Travel island' },
 };
 let balloonFire = null, balloonEnv = null, building = 'home', island = 'home', flight = null, flyMenu = null, flyBtn = null;
-const dock = new THREE.Vector3(3, 11, -10);
+const dock = new THREE.Vector3(4.5, 12, -13);
 let paintingMats = [], archBulbs = [], archGlowMats = [], globeMat = null, galleryFrames, globeSpin, globePins, noPlacesSign, travelPlane, fountainWater, globeBoost = 0, fountainBoost = 0, signposts;
-const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(3, 11, -10) : new THREE.Vector3(-5.5, 9, -2.5));
+const dockFor = k => ISLANDS[k].c.clone().add(k === 'home' ? new THREE.Vector3(4.5, 12, -13) : new THREE.Vector3(-5.5, 9, -2.5));
 const spawnFor = k => ISLANDS[k].c.clone().add(k === 'memory' ? new THREE.Vector3(0, .05, 6.4) : new THREE.Vector3(2.2, .05, 6));
 
 function aimSun() {
@@ -2294,6 +2304,7 @@ function updateFire(dt, t, calm) {
 
 window.World3D = { mount, unmount, fit, setTime, setIdeasCount, setAlbums, supported, setNotes, setGrowth, setSeason };
 export default window.World3D;
+
 
 
 
