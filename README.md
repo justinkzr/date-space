@@ -16,7 +16,7 @@ Log in with a shared passcode. No accounts needed.
 - **Memories**: albums, one per date (e.g. "Our first date"). Open an album to see its photos, add more anytime (up to 30 per upload), pick a cover with ★. Photos are shrunk on the phone first, so uploads are fast.
 - Refreshes every 20 s, so you see each other's updates.
 - **Period tracker** (the 🌸 button): log periods, flow, feelings and private notes, and see when the next one is likely.
-  Only the person tracking can edit it. It is private until they choose to share the basics or almost everything; written notes are never shared, and nothing goes into the calendar feed.
+  It belongs to one person: the second name in `NAMES`, or `TRACKER_NAME` if set. Only they can edit it. It is private until they choose to share the basics or almost everything; written notes are never shared, and nothing goes into the calendar feed.
   The site has one shared passcode, so this keeps things out of sight rather than locked away. Dates are estimates, not birth control or medical advice.
 
 ## Run locally

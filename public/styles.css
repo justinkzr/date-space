@@ -953,7 +953,6 @@ input, textarea, select, .select { box-shadow: inset 0 2px 4px rgba(80, 40, 55, 
 .cy-tip { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--honey-soft); color: #6b4a12; font-size: 14px; }
 .cy-small { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
 .cy-foot { text-align: center; margin: 20px 0 10px; }
-.cy-switch { margin-bottom: 16px; }
 
 .cy-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .cy-cal-head > div { display: flex; gap: 6px; }

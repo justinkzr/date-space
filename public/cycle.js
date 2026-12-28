@@ -8,7 +8,7 @@ const Cycle = (() => {
     basics: ['🌸', 'Just the basics', o => `${o} sees when your period is on or due. No logs, no feelings.`],
     full: ['💞', 'Almost everything', o => `${o} also sees your past periods, flow, feelings and fertile days. Your written notes stay private.`],
   };
-  let data = null, seen = '', view = 'mine', month = null;
+  let data = null, seen = '', month = null;
   const add = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
   const gap = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
   const short = s => parseISO(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -16,7 +16,6 @@ const Cycle = (() => {
   const days = n => `${n} day${n === 1 ? '' : 's'}`;
   const q = path => `/api/cycle${path}?today=${todayISO()}`;
   const within = (d, r) => d >= r.start && d <= r.end;
-  const shown = () => (view === 'mine' && data?.mine ? data.mine : data?.partner || data?.mine || null);
 
   function take(d) {
     data = d;
@@ -25,7 +24,7 @@ const Cycle = (() => {
   }
   const load = () => api(q('')).then(take);
   const send = async (method, path, body) => take(await api(q(path), { method, body }));
-  function reset() { data = null; seen = ''; view = 'mine'; month = null; $('#cycleBody').replaceChildren(); dot(); } // nothing left behind after logging out
+  function reset() { data = null; seen = ''; month = null; $('#cycleBody').replaceChildren(); dot(); } // nothing left behind after logging out
 
   function dot() { // a small dot when a period is due within two days, or late
     const f = (data?.mine || data?.partner)?.forecast;
@@ -140,7 +139,7 @@ const Cycle = (() => {
       try {
         await api(q('/profile'), { method: 'PUT', body: { share, cycle_len: cyc.value, period_len: per.value } });
         if (last.value) await api(q('/periods'), { method: 'POST', body: { start: last.value } });
-        view = 'mine'; await load(); toast('All set 🌸');
+        await load(); toast('All set 🌸');
       } catch (ex) { err.textContent = ex.message; err.hidden = false; }
     } },
       el('h3', {}, 'Track my period'), el('p', { class: 'muted' }, 'Only you can add or change anything here. Skip whatever you are not sure about.'),
@@ -157,27 +156,17 @@ const Cycle = (() => {
     return box;
   }
 
-  let wantSetup = false;
   function render() {
     const body = $('#cycleBody'); if (!data || !S.me) return;
-    const { mine, partner } = data, o = otherName(), p = shown(), own = p && p === mine;
-    $('#cycleTitle').textContent = !p || own ? 'My cycle' : `${p.name}'s cycle`;
-    $('#cycleSub').textContent = own ? `${SHARE[mine.share][0]} ${mine.share === 'none' ? 'Only you can see this' : `Shared with ${o}: ${SHARE[mine.share][1].toLowerCase()}`}` : p ? `Shared with you by ${p.name}` : 'Private by default';
-    $('#cycleSettings').hidden = !own;
-    const out = [];
-    if (mine && partner) out.push(el('div', { class: 'chips cy-switch' }, ...[['mine', 'Mine'], ['partner', partner.name]].map(([k, t]) => el('button', { type: 'button', class: 'chip' + ((k === 'mine') === !!own ? ' active' : ''), onclick: () => { view = k; render(); } }, t))));
-    if (p) {
-      out.push(el('div', { class: 'cy-cols' }, el('div', { class: 'cy-col' }, hero(p, own), p.periods ? history(p, own) : null), el('div', { class: 'cy-col' }, calendar(p, own))));
-      out.push(el('p', { class: 'cy-small cy-foot' }, 'Dates are estimates from past cycles. They are not birth control or medical advice.'));
-    }
-    if (!mine) {
-      if (!p && !wantSetup) out.push(el('div', { class: 'empty-state cy-empty' }, el('div', { class: 'big' }, '🌸'),
-        el('p', {}, `Nothing here yet. If ${o} wants to track, ${o} can set it up from their own login and choose what you see.`),
-        el('button', { class: 'btn primary', type: 'button', onclick: () => { wantSetup = true; render(); } }, 'Track my own period')));
-      else if (wantSetup) out.push(setup());
-      else out.push(el('button', { class: 'link-btn', type: 'button', onclick: () => { wantSetup = true; render(); } }, 'Track my own too'));
-    } else wantSetup = false;
-    body.replaceChildren(...out);
+    const { mine, partner, tracker } = data, o = otherName(), p = mine || partner, own = tracker === S.me;
+    $('#cycleTitle').textContent = own ? 'My cycle' : `${tracker}'s cycle`;
+    $('#cycleSub').textContent = mine ? `${SHARE[mine.share][0]} ${mine.share === 'none' ? 'Only you can see this' : `Shared with ${o}: ${SHARE[mine.share][1].toLowerCase()}`}` : own ? 'Private by default' : p ? `Shared with you by ${tracker}` : '';
+    $('#cycleSettings').hidden = !mine;
+    if (p) body.replaceChildren(
+      el('div', { class: 'cy-cols' }, el('div', { class: 'cy-col' }, hero(p, own), p.periods ? history(p, own) : null), el('div', { class: 'cy-col' }, calendar(p, own))),
+      el('p', { class: 'cy-small cy-foot' }, 'Dates are estimates from past cycles. They are not birth control or medical advice.'));
+    else body.replaceChildren(own ? setup() : el('div', { class: 'empty-state cy-empty' }, el('div', { class: 'big' }, '🌸'),
+      el('p', {}, `Nothing shared with you yet. This is ${tracker}'s to set up from their own login, and they choose what you see.`)));
   }
 
   // ---------- forms ----------

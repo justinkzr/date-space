@@ -1,5 +1,5 @@
-// Period tracker. Each person owns their own data: only they can edit it, and it stays
-// private until they choose what the other person may see ('none' | 'basics' | 'full').
+// Period tracker for one person (TRACKER_NAME, or the second of NAMES). Only they can edit it, and it
+// stays private until they choose what the other person may see ('none' | 'basics' | 'full').
 const DAY = 864e5;
 const toN = s => Date.parse(s + 'T00:00:00Z') / DAY;
 const toS = n => new Date(n * DAY).toISOString().slice(0, 10);
@@ -38,7 +38,7 @@ export function forecast(periods, { cycle_len = 28, period_len = 5, today }) {
   return { ...out, day, phase, ongoing, unfinished: last.e === null, lastStart: toS(last.s), lastEnd: toS(lastEnd), due: toS(due), until, from: toS(due - margin), to: toS(due + margin), upcoming, fertile };
 }
 
-export function mountCycle(app, db, auth, NAMES) {
+export function mountCycle(app, db, auth, tracker) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS cycle_profile (
       name TEXT PRIMARY KEY, share TEXT NOT NULL DEFAULT 'none',
@@ -73,10 +73,13 @@ export function mountCycle(app, db, auth, NAMES) {
     return { name, share: 'basics', forecast: { phase: phase === 'fertile' ? 'quiet' : phase, due, until, from, to, upcoming, ...(on ? { lastStart, lastEnd, day } : {}) } };
   }
 
-  app.use('/api/cycle', auth, (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  app.use('/api/cycle', auth, (req, res, next) => { res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'GET' && req.user !== tracker) return res.status(403).json({ error: `Only ${tracker} can change this` });
+    next();
+  });
   const reply = (req, res) => {
-    const today = todayFor(req), other = NAMES.find(n => n !== req.user);
-    res.json({ mine: mine(req.user, today), partner: other ? shared(other, today) : null });
+    const today = todayFor(req), own = req.user === tracker;
+    res.json({ tracker, mine: own ? mine(tracker, today) : null, partner: own ? null : shared(tracker, today) });
   };
   const bad = (res, error, code = 400) => res.status(code).json({ error });
   const owner = (req, res, next) => (profileOf(req.user) ? next() : bad(res, 'Set up your tracker first', 409));

@@ -15,6 +15,7 @@ const PASSCODE = process.env.PASSCODE;
 const SECRET = process.env.SESSION_SECRET;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const NAMES = (process.env.NAMES || 'Justin,Partner').split(',').map(s => s.trim()).filter(Boolean);
+const TRACKER = NAMES.includes(process.env.TRACKER_NAME) ? process.env.TRACKER_NAME : NAMES[1] || NAMES[0]; // whose period tracker it is
 const TITLE = process.env.SITE_TITLE || 'Our Little Space';
 
 if (!PASSCODE || !SECRET) {
@@ -247,7 +248,7 @@ app.delete('/api/notes/:id', auth, (req, res) => {
 });
 
 // ---------- period tracker ----------
-mountCycle(app, db, auth, NAMES);
+mountCycle(app, db, auth, TRACKER);
 
 // ---------- uploads ----------
 const upload = multer({
