@@ -735,6 +735,7 @@ function makeLabels() {
     if (!o.userData.label) continue;
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'w3-label' + (o.userData.small ? ' small' : ''); el.textContent = o.userData.label;
+    el.style.display = 'none'; // until the first frame places it
     o.userData.labelEl = el;
     el.addEventListener('click', e => { e.stopPropagation(); activate(o); });
     labelLayer.append(el);

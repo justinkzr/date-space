@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { mountCycle } from './cycle.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -244,6 +245,9 @@ app.delete('/api/notes/:id', auth, (req, res) => {
   if (!r.changes) return res.status(404).json({ error: 'Not found' });
   res.json({ ok: true });
 });
+
+// ---------- period tracker ----------
+mountCycle(app, db, auth, NAMES);
 
 // ---------- uploads ----------
 const upload = multer({

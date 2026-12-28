@@ -51,6 +51,7 @@
     </nav>
     <div class="top-right">
       <button class="me notes-btn" id="notesBtn" type="button" title="Love notes" aria-label="Love notes">💌<span class="notes-badge" id="notesBadge" hidden></span></button>
+      <button class="me cycle-btn" id="cycleBtn" type="button" title="Period tracker" aria-label="Period tracker">🌸<span class="cycle-dot" id="cycleDot" hidden></span></button>
       <button class="me" id="meBtn" title="Settings"></button>
     </div>
   </header>
@@ -167,6 +168,20 @@
       </div>
       <div id="memGrid" class="album-grid"></div>
     </section>
+
+    <!-- Period tracker -->
+    <section id="tab-cycle" class="panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 id="cycleTitle">My cycle</h2>
+          <p class="muted" id="cycleSub"></p>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost" id="cycleSettings" type="button" hidden>⚙︎ Sharing &amp; settings</button>
+        </div>
+      </div>
+      <div id="cycleBody"></div>
+    </section>
   </main>
 </div>
 
@@ -197,6 +212,7 @@
 <script src="/fx.js"></script>
 <script src="/scene.js"></script>
 <script src="/places.js"></script>
+<script src="/cycle.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

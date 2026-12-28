@@ -111,6 +111,7 @@ async function refresh() {
   S.ideas = ideas; S.events = events; S.memories = memories; S.albums = albums; S.settings = settings; S.notes = notes;
   render();
   renderNotesBadge();
+  Cycle.load().catch(() => {});
 }
 
 function render() {
@@ -126,7 +127,7 @@ function setTab(t) {
   const changed = S.tab !== t;
   S.tab = t;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
-  for (const id of ['home', 'ideas', 'calendar', 'memories']) $('#tab-' + id).hidden = id !== t;
+  for (const id of ['home', 'ideas', 'calendar', 'memories', 'cycle']) $('#tab-' + id).hidden = id !== t;
   $('#homeFab').hidden = t === 'home';
   layoutHome();
   FX.movePill($('#tabs'));
@@ -315,6 +316,7 @@ function renderCalendar() {
       ondblclick: () => eventModal({ date: key }),
     },
       el('span', { class: 'num' }, d.getDate()),
+      Cycle.mark(key) ? el('span', { class: 'cyc-mark ' + Cycle.mark(key), title: Cycle.mark(key) === 'on' ? 'Period' : 'Period expected' }) : null,
       ...evs.slice(0, 2).map(e => el('span', { class: 'ev-pill' + (past ? ' past' : '') }, e.title)),
       evs.length > 2 ? el('span', { class: 'ev-more' }, `+${evs.length - 2} more`) : null,
       evs.length ? el('span', { class: 'ev-dot' }, ...evs.slice(0, 3).map(() => el('i', { class: past ? 'past' : '' }))) : null));
@@ -855,6 +857,7 @@ function notesModal() {
   }
 }
 $('#notesBtn').onclick = () => notesModal();
+Cycle.init();
 
 // ---------- modal ----------
 function openModal(content) { $('#modalBody').replaceChildren(content); $('#modal').hidden = false; }
@@ -887,7 +890,7 @@ $('#meBtn').onclick = () => {
         S.settings['bday_' + i] = e.target.value; toast('Saved 🎂'); renderHome();
       } })))),
     el('div', { class: 'modal-actions' },
-      el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); closeModal(); showLogin(); } }, 'Log out'))));
+      el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); Cycle.reset(); setTab('home'); closeModal(); showLogin(); } }, 'Log out'))));
 };
 
 // Keep in sync with what the other person adds.
