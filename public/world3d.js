@@ -1373,12 +1373,12 @@ function updateExtras(dt, t, calm) {
     if (wl) { wl.rotation.y = flap; wr.rotation.y = -flap; }
   }
   if (fx.nextFirework && t > fx.nextFirework) {
-    fx.nextFirework = t + .9 + Math.random() * 1.2;
-    const n = 90, pos = new Float32Array(n * 3), vel = [], c = ['#ff6b6b', '#ffd166', '#6bd47a', '#6bb6ff', '#ff9ad5'][Math.floor(Math.random() * 5)];
-    const o = [(Math.random() - .5) * 18, 11 + Math.random() * 5, -6 + Math.random() * 6];
-    for (let i = 0; i < n; i++) { pos.set(o, i * 3); const v = new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 2); vel.push(v); }
+    fx.nextFirework = t + .5 + Math.random() * .8;
+    const n = 130, pos = new Float32Array(n * 3), vel = [], c = ['#ff6b6b', '#ffd166', '#6bd47a', '#6bb6ff', '#ff9ad5'][Math.floor(Math.random() * 5)];
+    const o = [(Math.random() - .5) * 40, 11 + Math.random() * 7, -14 + Math.random() * 10];
+    for (let i = 0; i < n; i++) { pos.set(o, i * 3); const v = new THREE.Vector3().randomDirection().multiplyScalar(7 + Math.random() * 4); vel.push(v); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: c, size: .25, transparent: true, depthWrite: false }));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: c, size: .5, transparent: true, depthWrite: false }));
     p.userData = { vel, born: t }; extras.add(p); fx.fireworks.push(p);
   }
   fx.fireworks = fx.fireworks.filter(p => {

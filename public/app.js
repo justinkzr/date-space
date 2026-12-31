@@ -623,6 +623,7 @@ function renderHome(animate = false) {
   if (sn.bday?.length) msg = `Happy birthday, ${sn.bday.map(i => S.config.names[i]).join(' & ')}! 🎂`;
   else if (!msg && sn.xmasDay) msg = 'Merry Christmas! 🎄';
   else if (!msg && sn.newyear) msg = 'Happy New Year! 🎆';
+  else if (!msg && sn.newyearEve) msg = "Happy New Year's Eve! 🥂";
   else if (!msg && sn.cnyDay) msg = 'Happy Lunar New Year! 🧧';
   else if (!msg && sn.valentineDay) msg = "Happy Valentine's Day! 💘";
   $('#anniv').textContent = msg;
@@ -784,7 +785,8 @@ const sameMD = (a, b) => a.getMonth() === b.getMonth() && a.getDate() === b.getD
 function seasonNow(t = new Date()) {
   const m = t.getMonth() + 1, d = t.getDate(), out = {};
   if (m === 12) { out.xmas = true; out.xmasDay = d === 24 || d === 25; }
-  if ((m === 12 && d === 31) || (m === 1 && d <= 2)) out.newyear = true;
+  if (m === 12 && d === 31) out.newyearEve = true; // greeting only; the fireworks wait for midnight
+  if (m === 1 && d <= 2) out.newyear = true;
   for (const y of [t.getFullYear(), t.getFullYear() - 1]) {
     if (!CNY[y]) continue;
     const diff = Math.round((parseISO(iso(t)) - parseISO(CNY[y])) / 864e5);
@@ -892,6 +894,12 @@ $('#meBtn').onclick = () => {
     el('div', { class: 'modal-actions' },
       el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); Cycle.reset(); setTab('home'); closeModal(); showLogin(); } }, 'Log out'))));
 };
+
+// Special days (and the New Year fireworks) start right at midnight.
+(function atMidnight() {
+  const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  setTimeout(() => { if (S.me) renderHome(); atMidnight(); }, next - n + 50);
+})();
 
 // Keep in sync with what the other person adds.
 setInterval(() => { if (S.me && document.visibilityState === 'visible' && $('#modal').hidden) refresh().catch(() => {}); }, 20000);
