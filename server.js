@@ -247,6 +247,37 @@ app.delete('/api/notes/:id', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- daily check: one small habit each, starts fresh every day ----------
+// First of NAMES: sunblock. Second: 2L of water. Each ticks their own; the other can see it and send a reminder.
+db.exec(`CREATE TABLE IF NOT EXISTS daily (
+  name TEXT NOT NULL, date TEXT NOT NULL, done_at TEXT, nudged_at TEXT, PRIMARY KEY (name, date)
+)`);
+const NUDGE_GAP = 30 * 60 * 1000;
+function localDay(req) { // the phone's own date, as long as it is within a day of ours
+  const t = req.query.today, now = Date.now();
+  return isDate(t) && Math.abs(Date.parse(t + 'T12:00:00Z') - now) < 36 * 36e5 ? t : new Date(now).toISOString().slice(0, 10);
+}
+const dailyOf = (name, day) => {
+  const r = db.prepare('SELECT done_at, nudged_at FROM daily WHERE name = ? AND date = ?').get(name, day);
+  return { name, habit: NAMES.indexOf(name), done: !!r?.done_at, nudged: r?.nudged_at || null, canNudge: !r?.done_at && !(r?.nudged_at && Date.now() - Date.parse(r.nudged_at) < NUDGE_GAP) };
+};
+const dailyReply = (req, res) => {
+  const day = localDay(req), other = NAMES[1 - NAMES.indexOf(req.user)];
+  res.json({ date: day, mine: dailyOf(req.user, day), partner: other ? dailyOf(other, day) : null });
+};
+app.get('/api/daily', auth, dailyReply);
+app.put('/api/daily', auth, (req, res) => {
+  db.prepare('INSERT INTO daily (name, date, done_at) VALUES (?,?,?) ON CONFLICT(name, date) DO UPDATE SET done_at = excluded.done_at')
+    .run(req.user, localDay(req), req.body?.done ? new Date().toISOString() : null);
+  dailyReply(req, res);
+});
+app.post('/api/daily/nudge', auth, (req, res) => {
+  const day = localDay(req), other = NAMES[1 - NAMES.indexOf(req.user)];
+  if (!other) return res.status(400).json({ error: 'Nobody to remind' });
+  if (dailyOf(other, day).canNudge) db.prepare('INSERT INTO daily (name, date, nudged_at) VALUES (?,?,?) ON CONFLICT(name, date) DO UPDATE SET nudged_at = excluded.nudged_at').run(other, day, new Date().toISOString());
+  dailyReply(req, res);
+});
+
 // ---------- period tracker ----------
 mountCycle(app, db, auth, TRACKER);
 

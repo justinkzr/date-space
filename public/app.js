@@ -112,6 +112,7 @@ async function refresh() {
   render();
   renderNotesBadge();
   Cycle.load().catch(() => {});
+  loadDaily().catch(() => {});
 }
 
 function render() {
@@ -779,6 +780,47 @@ $('#sinceEdit').onclick = () => {
       el('button', { class: 'btn primary', type: 'submit' }, 'Save')))));
 };
 
+// ---------- daily check ----------
+const HABITS = [
+  { icon: '🧴', ask: 'Have you put on sunblock today?', done: 'Sunblock on today', theirs: n => `${n} hasn't put on sunblock yet`, theirsDone: n => `${n} put on sunblock` },
+  { icon: '💧', ask: 'Have you drunk 2L of water today?', done: '2L of water done', theirs: n => `${n} hasn't drunk 2L yet`, theirsDone: n => `${n} drank 2L of water` },
+];
+let dailyOpen = false, dailyKey = '', dailyNudge = null;
+const dailyUrl = (p = '') => `/api/daily${p}?today=${todayISO()}`;
+const loadDaily = () => api(dailyUrl()).then(takeDaily);
+function resetDaily() { dailyKey = ''; dailyNudge = null; dailyOpen = false; $('#daily').hidden = true; $('#daily').replaceChildren(); }
+function takeDaily(d) {
+  if (d.mine.nudged && !d.mine.done && d.mine.nudged !== dailyNudge) toast(`${HABITS[d.mine.habit]?.icon || '💕'} ${d.partner.name} is reminding you!`);
+  dailyNudge = d.mine.nudged;
+  const key = JSON.stringify(d); if (key === dailyKey) return;
+  dailyKey = key; renderDaily(d);
+}
+function renderDaily(d) {
+  const box = $('#daily'), { mine, partner } = d, H = HABITS[mine.habit], P = partner && HABITS[partner.habit];
+  box.hidden = !H; if (!H) return;
+  const act = (method, path, body, after) => async e => {
+    const b = e.currentTarget, r = b.getBoundingClientRect(); b.disabled = true;
+    try { takeDaily(await api(dailyUrl(path), { method, body })); after?.(r.left + r.width / 2, r.top); } catch (ex) { toast(ex.message); b.disabled = false; }
+  };
+  const allDone = mine.done && (!partner || partner.done);
+  if (!allDone) dailyOpen = false;
+  box.classList.toggle('small', allDone && !dailyOpen);
+  if (allDone && !dailyOpen) {
+    box.replaceChildren(el('button', { class: 'daily-all', type: 'button', onclick: () => { dailyOpen = true; renderDaily(d); } }, `${H.icon}${P ? P.icon : ''} All done today ✓`));
+    return;
+  }
+  const nudged = mine.nudged && !mine.done;
+  box.replaceChildren(
+    el('div', { class: 'daily-row' + (nudged ? ' nudged' : '') }, el('span', { class: 'daily-i' }, H.icon),
+      el('span', { class: 'daily-t' }, mine.done ? H.done : H.ask, nudged ? el('small', {}, `${partner.name} is reminding you 💕`) : null),
+      mine.done ? el('button', { class: 'daily-tick on', type: 'button', 'aria-label': 'Done. Tap to undo', title: 'Tap to undo', onclick: act('PUT', '', { done: false }) }, '✓')
+        : el('button', { class: 'btn primary sm', type: 'button', onclick: act('PUT', '', { done: true }, (x, y) => FX.hearts(x, y, 9, [H.icon, '💕', '✨'])) }, 'Yes ✓')),
+    partner && P ? el('div', { class: 'daily-row' }, el('span', { class: 'daily-i' }, P.icon),
+      el('span', { class: 'daily-t' }, partner.done ? P.theirsDone(partner.name) : P.theirs(partner.name)),
+      partner.done ? el('span', { class: 'daily-tick on', 'aria-hidden': 'true' }, '✓')
+        : el('button', { class: 'btn ghost sm', type: 'button', disabled: !partner.canNudge, onclick: act('POST', '/nudge', {}, (x, y) => { FX.hearts(x, y, 9, [P.icon, '💌', '💕']); toast(`Reminded ${partner.name} 💌`); }) }, partner.canNudge ? 'Remind' : 'Reminded')) : null);
+}
+
 // ---------- seasons & special days ----------
 const CNY = { 2026: '2026-02-17', 2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13', 2030: '2030-02-03', 2031: '2031-01-23', 2032: '2032-02-11' };
 const sameMD = (a, b) => a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -892,13 +934,13 @@ $('#meBtn').onclick = () => {
         S.settings['bday_' + i] = e.target.value; toast('Saved 🎂'); renderHome();
       } })))),
     el('div', { class: 'modal-actions' },
-      el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); Cycle.reset(); setTab('home'); closeModal(); showLogin(); } }, 'Log out'))));
+      el('button', { class: 'btn danger', onclick: async () => { await api('/api/logout', { method: 'POST' }); Cycle.reset(); resetDaily(); setTab('home'); closeModal(); showLogin(); } }, 'Log out'))));
 };
 
 // Special days (and the New Year fireworks) start right at midnight.
 (function atMidnight() {
   const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
-  setTimeout(() => { if (S.me) renderHome(); atMidnight(); }, next - n + 50);
+  setTimeout(() => { if (S.me) { renderHome(); loadDaily().catch(() => {}); } atMidnight(); }, next - n + 50);
 })();
 
 // Keep in sync with what the other person adds.
